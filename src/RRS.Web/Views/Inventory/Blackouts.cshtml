@@ -1,0 +1,85 @@
+@model RateManagementViewModel
+@{
+    ViewData["Title"] = "Blackout dates";
+    Layout = "_StaffLayout";
+}
+<h1 style="font-size:1.5rem">Blackout dates</h1>
+<p class="muted small">Blackout dates block new bookings. Existing reservations are unaffected.</p>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+@if (Model.Success != null)
+{
+    <div class="alert alert-success" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>@Model.Success</div></div>
+}
+
+<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:20px;align-items:start" class="bo-grid">
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Add a blackout</h3></div>
+        <div class="card-body">
+            <form method="post" asp-action="AddBlackout" data-once data-date-pair>
+                @Html.AntiForgeryToken()
+                <div class="field">
+                    <label for="rt">Room type <span class="muted">(blank = all types)</span></label>
+                    <select id="rt" name="RoomTypeId">
+                        <option value="">All room types</option>
+                        @foreach (var t in Model.RoomTypes)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="field">
+                        <label for="sd">From</label>
+                        <input id="sd" type="date" name="StartDate" data-checkin required />
+                    </div>
+                    <div class="field">
+                        <label for="ed">To</label>
+                        <input id="ed" type="date" name="EndDate" data-checkout required />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="rs">Reason</label>
+                    <input id="rs" name="Reason" required maxlength="300" placeholder="Refurbishment, private event…" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Add blackout</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Active blackouts</h3></div>
+        @if (!Model.BlackoutDates.Any())
+        {
+            <div class="empty" style="padding:36px 20px"><p class="small" style="margin:0">No blackout dates.</p></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data responsive">
+                    <thead><tr><th>Dates</th><th>Scope</th><th>Reason</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.BlackoutDates)
+                        {
+                            <tr>
+                                <td data-label="Dates" class="small nowrap">@b.StartDate.ToString("d MMM yy") – @b.EndDate.ToString("d MMM yy")</td>
+                                <td data-label="Scope" class="small">@(b.RoomType?.Name ?? "All types")</td>
+                                <td data-label="Reason" class="small">@b.Reason</td>
+                                <td data-label="">
+                                    <form method="post" asp-action="DeleteBlackout" asp-route-id="@b.Id" data-confirm="Remove this blackout?">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--danger)">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+<style>@@media (max-width: 1000px) { .bo-grid { grid-template-columns: 1fr !important; } }</style>

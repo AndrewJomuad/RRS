@@ -1,0 +1,59 @@
+@model SandboxCheckoutViewModel
+@{
+    ViewData["Title"] = "Sandbox payment";
+    var sym = Model.Settings.CurrencySymbol;
+}
+<section class="section-sm">
+    <div class="wrap wrap-narrow">
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-cone-striped" aria-hidden="true"></i>
+            <div>
+                <strong>Sandbox gateway — no real money moves.</strong>
+                This page stands in for the payment provider's hosted checkout. In production the guest is
+                redirected to the gateway instead, and the gateway calls our signed webhook.
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <div>
+                    <div class="tiny muted" style="letter-spacing:.1em;text-transform:uppercase;font-weight:700">Amount due</div>
+                    <div class="price" style="font-size:1.9rem">@sym@Model.Payment.Amount.ToString("N2")</div>
+                </div>
+                <span class="badge badge-warn">Test mode</span>
+            </div>
+            <div class="card-body">
+                <dl class="kv" style="margin-bottom:22px">
+                    <dt>Reservation</dt><dd class="mono">@Model.Reservation.ConfirmationNumber</dd>
+                    <dt>Reference</dt><dd class="mono small">@Model.Reference</dd>
+                    <dt>Method</dt><dd>@Model.Payment.Method.ToString()</dd>
+                </dl>
+
+                <form method="post" asp-controller="Payment" asp-action="SandboxComplete" data-once>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="paymentId" value="@Model.Payment.Id" />
+                    <input type="hidden" name="reference" value="@Model.Reference" />
+                    <input type="hidden" name="signature" value="@Model.Signature" />
+                    <input type="hidden" name="payload" value="@Model.Payload" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+                    <div class="field">
+                        <label for="card">Test card number</label>
+                        <input id="card" value="4242 4242 4242 4242" readonly
+                               style="font-family:var(--font-mono)" aria-describedby="cardHelp" />
+                        <span id="cardHelp" class="tiny muted">Use 4000 0000 0000 0002 to simulate a decline.</span>
+                    </div>
+
+                    <div class="row-flex" style="gap:10px">
+                        <button type="submit" name="outcome" value="success" class="btn btn-primary" style="flex:1">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Approve payment
+                        </button>
+                        <button type="submit" name="outcome" value="decline" class="btn btn-outline" style="flex:1">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i> Simulate decline
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

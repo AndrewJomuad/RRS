@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Reports";
+    Layout = "_StaffLayout";
+    var reports = new (string Key, string Name, string Desc, string Icon)[]
+    {
+        ("occupancy", "Daily Occupancy", "Rooms sold, available and out of service, with occupancy % and ADR.", "bi-graph-up"),
+        ("revenue", "Daily Revenue", "Room revenue, taxes, service charges, collections and refunds.", "bi-cash-stack"),
+        ("cancellations", "Cancellations", "Volume, lead time, reasons, fees charged and refunds issued.", "bi-x-circle"),
+        ("sources", "Reservation Sources", "Web, mobile, agent and walk-in split with revenue share.", "bi-diagram-3"),
+        ("integrity", "Reservation Integrity", "Detects any room-night with more than one active reservation.", "bi-shield-check"),
+        ("reconciliation", "Payment Reconciliation", "Every payment against its gateway reference and settlement state.", "bi-arrow-left-right")
+    };
+}
+<h1 style="font-size:1.5rem">Reports</h1>
+<p class="muted small">All reports support a date range, room-type filter, CSV and PDF export. Exports contain exactly the rows shown.</p>
+
+<div class="room-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+    @foreach (var r in reports)
+    {
+        <a class="card" asp-action="View" asp-route-key="@r.Key" style="text-decoration:none;color:inherit;padding:22px">
+            <i class="bi @r.Icon" style="font-size:1.4rem;color:var(--brand-3)" aria-hidden="true"></i>
+            <h3 style="font-size:1.05rem;margin:12px 0 6px">@r.Name</h3>
+            <p class="small muted" style="margin:0">@r.Desc</p>
+        </a>
+    }
+</div>

@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Find a booking";
+}
+<section class="section">
+    <div class="wrap wrap-narrow">
+        <span class="eyebrow">Guest lookup</span>
+        <h1 style="font-size:1.9rem">Find your booking</h1>
+        <p class="lede">Enter the confirmation number from your email, plus the email address you booked with.</p>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@TempData["Error"]</div></div>
+        }
+
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="Lookup" data-once>
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label for="conf">Confirmation number</label>
+                        <input id="conf" name="confirmation" placeholder="RRS-260101-A1B2C3" required
+                               style="font-family:var(--font-mono);text-transform:uppercase" />
+                    </div>
+                    <div class="field">
+                        <label for="email">Email address</label>
+                        <input id="email" name="email" type="email" autocomplete="email" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Find booking</button>
+                </form>
+            </div>
+        </div>
+
+        <p class="small muted text-center" style="margin-top:20px">
+            Signed in? <a asp-action="Index">See all your reservations</a>.
+        </p>
+    </div>
+</section>

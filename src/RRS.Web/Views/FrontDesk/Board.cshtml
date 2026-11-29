@@ -1,0 +1,96 @@
+@model RoomBoardViewModel
+@{
+    ViewData["Title"] = "Room board";
+    Layout = "_StaffLayout";
+    var groups = Model.Rooms.GroupBy(r => r.Floor).OrderBy(g => g.Key);
+}
+
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Room status board</h1>
+        <p class="muted small" style="margin:0">
+            Refreshes every 20 seconds · last updated @Model.GeneratedUtc.ToString("HH:mm:ss") UTC
+        </p>
+    </div>
+    <div class="row-flex" style="gap:8px">
+        <a class="btn btn-outline btn-sm" asp-action="Index">Front desk</a>
+        <a class="btn btn-primary btn-sm" asp-action="WalkIn">Walk-in</a>
+    </div>
+</div>
+
+<div class="row-flex" style="gap:16px;margin-bottom:20px;font-size:.8rem">
+    <span class="row-flex" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--ok);display:inline-block"></span> Clean</span>
+    <span class="row-flex" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--warn);display:inline-block"></span> Dirty</span>
+    <span class="row-flex" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--info);display:inline-block"></span> Occupied</span>
+    <span class="row-flex" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--danger);display:inline-block"></span> Out of service</span>
+</div>
+
+<div data-board-poll="20000">
+    <div data-board-body>
+        @foreach (var floor in groups)
+        {
+            <div class="card" style="margin-bottom:18px">
+                <div class="card-head">
+                    <h3 style="font-size:.95rem">Floor @floor.Key</h3>
+                    <span class="tiny muted">@floor.Count() rooms</span>
+                </div>
+                <div class="card-body">
+                    <div class="board-grid">
+                        @foreach (var room in floor.OrderBy(r => r.RoomNumber))
+                        {
+                            var cls = room.Status.ToString().ToLowerInvariant();
+                            Model.Occupants.TryGetValue(room.Id, out var occ);
+                            <div class="room-tile @cls">
+                                <div>
+                                    <div class="rn">@room.RoomNumber</div>
+                                    <div class="rt">@room.RoomType?.Name</div>
+                                </div>
+                                <div>
+                                    <div class="rs">@room.Status</div>
+                                    @if (occ != null)
+                                    {
+                                        <div class="tiny muted" style="margin-top:2px">@occ.GuestLastName</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head"><h3 style="font-size:1rem">Update a room</h3></div>
+    <div class="card-body">
+        <form method="post" asp-action="SetRoomStatus" class="row-flex" style="gap:12px;align-items:flex-end" data-once>
+            @Html.AntiForgeryToken()
+            <div class="field" style="margin:0;min-width:150px">
+                <label for="roomId">Room</label>
+                <select id="roomId" name="id" required>
+                    @foreach (var r in Model.Rooms.OrderBy(x => x.RoomNumber))
+                    {
+                        <option value="@r.Id">@r.RoomNumber — @r.Status</option>
+                    }
+                </select>
+            </div>
+            <div class="field" style="margin:0;min-width:170px">
+                <label for="status">New status</label>
+                <select id="status" name="status" required>
+                    <option value="Clean">Clean</option>
+                    <option value="Dirty">Dirty</option>
+                    <option value="OutOfService">Out of service</option>
+                </select>
+            </div>
+            <div class="field" style="margin:0;flex:1;min-width:200px">
+                <label for="reason">Reason <span class="muted">(required for out of service)</span></label>
+                <input id="reason" name="reason" maxlength="300" />
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+        <p class="tiny muted" style="margin:12px 0 0">
+            Occupied is set automatically by check-in and cannot be chosen manually.
+        </p>
+    </div>
+</div>

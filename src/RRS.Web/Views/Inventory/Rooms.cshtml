@@ -1,0 +1,38 @@
+@model IReadOnlyList<Room>
+@{
+    ViewData["Title"] = "Rooms";
+    Layout = "_StaffLayout";
+}
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Physical rooms</h1>
+        <p class="muted small" style="margin:0">@Model.Count room@(Model.Count == 1 ? "" : "s")</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="EditRoom"><i class="bi bi-plus-lg" aria-hidden="true"></i> New room</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data responsive">
+            <thead><tr><th>Room</th><th>Floor</th><th>Type</th><th>Status</th><th>Active</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td data-label="Room" class="mono"><strong>@r.RoomNumber</strong></td>
+                        <td data-label="Floor">@r.Floor</td>
+                        <td data-label="Type" class="small">@r.RoomType?.Name</td>
+                        <td data-label="Status"><partial name="_StatusBadge" model="@r.Status.ToString()" /></td>
+                        <td data-label="Active">
+                            @if (r.IsActive) { <span class="badge badge-ok">Yes</span> }
+                            else { <span class="badge badge-neutral">No</span> }
+                        </td>
+                        <td data-label="">
+                            <a class="btn btn-ghost btn-sm" asp-action="EditRoom" asp-route-id="@r.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,14 @@
+@model string
+@{
+    var s = Model ?? "";
+    var cls = s switch
+    {
+        "Confirmed" or "Paid" or "CheckedOut" or "Clean" or "Completed" or "Sent" => "badge-ok",
+        "Held" or "PendingPayment" or "Pending" or "DepositPaid" or "Dirty" or "Queued" or "Retrying" => "badge-warn",
+        "Cancelled" or "NoShow" or "Failed" or "Refunded" or "OutOfService" or "Abandoned" => "badge-danger",
+        "CheckedIn" or "Occupied" or "PartiallyRefunded" or "RefundPending" => "badge-info",
+        _ => "badge-neutral"
+    };
+    var label = System.Text.RegularExpressions.Regex.Replace(s, "(?<=[a-z])([A-Z])", " $1");
+}
+<span class="badge @cls">@label</span>

@@ -1,0 +1,118 @@
+@model ReservationListViewModel
+@{
+    ViewData["Title"] = "Reservations";
+    Layout = "_StaffLayout";
+    var sym = Model.Settings.CurrencySymbol;
+    var qs = $"?query={Uri.EscapeDataString(Model.Query ?? "")}&status={Model.Status}&paymentStatus={Model.PaymentStatus}&from={Model.From?.ToString("yyyy-MM-dd")}&to={Model.To?.ToString("yyyy-MM-dd")}";
+}
+
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Reservations</h1>
+        <p class="muted small" style="margin:0">@Model.TotalCount.ToString("N0") matching record@(Model.TotalCount == 1 ? "" : "s")</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-controller="FrontDesk" asp-action="WalkIn">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New booking
+    </a>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+    <div class="card-body" style="padding:16px 20px">
+        <form method="get" asp-action="Index" class="row-flex" style="gap:10px;align-items:flex-end">
+            <div class="field" style="margin:0;flex:1;min-width:200px">
+                <label for="q">Search</label>
+                <input id="q" name="query" value="@Model.Query" placeholder="Confirmation, guest name, email or phone" />
+            </div>
+            <div class="field" style="margin:0;min-width:150px">
+                <label for="st">Status</label>
+                <select id="st" name="status">
+                    <option value="">Any</option>
+                    @foreach (var s in Enum.GetNames<ReservationStatus>())
+                    {
+                        <option value="@s" selected="@(Model.Status == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="field" style="margin:0;min-width:150px">
+                <label for="ps">Payment</label>
+                <select id="ps" name="paymentStatus">
+                    <option value="">Any</option>
+                    @foreach (var s in Enum.GetNames<PaymentStatus>())
+                    {
+                        <option value="@s" selected="@(Model.PaymentStatus == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="field" style="margin:0;width:150px">
+                <label for="from">From</label>
+                <input id="from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="field" style="margin:0;width:150px">
+                <label for="to">To</label>
+                <input id="to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" />
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a class="btn btn-ghost" asp-action="Index">Reset</a>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    @if (!Model.Reservations.Any())
+    {
+        <div class="empty">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <h4>No reservations match</h4>
+            <p>Try widening the date range or clearing the filters.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead>
+                    <tr>
+                        <th>Confirmation</th><th>Guest</th><th>Room type</th><th>Stay</th>
+                        <th class="num">Total</th><th class="num">Balance</th><th>Status</th><th>Payment</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Reservations)
+                    {
+                        <tr>
+                            <td data-label="Confirmation" class="mono small">@r.ConfirmationNumber</td>
+                            <td data-label="Guest">
+                                <strong>@r.GuestFirstName @r.GuestLastName</strong>
+                                <div class="tiny muted">@r.GuestEmail</div>
+                            </td>
+                            <td data-label="Room type" class="small">@r.RoomType?.Name</td>
+                            <td data-label="Stay" class="small nowrap">
+                                @r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yy")
+                                <div class="tiny muted">@r.Nights night@(r.Nights == 1 ? "" : "s")</div>
+                            </td>
+                            <td data-label="Total" class="num">@sym@r.TotalAmount.ToString("N2")</td>
+                            <td data-label="Balance" class="num">
+                                @if (r.OutstandingBalance > 0)
+                                {
+                                    <span style="color:var(--warn)">@sym@r.OutstandingBalance.ToString("N2")</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            </td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="@r.Status.ToString()" /></td>
+                            <td data-label="Payment"><partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" /></td>
+                            <td data-label="">
+                                <a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@r.Id">Open</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-foot">
+            <partial name="_Pager" model="@(new PagerModel { Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.TotalCount, BaseUrl = Url.Action("Index") + qs })" />
+        </div>
+    }
+</div>

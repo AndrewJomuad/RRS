@@ -1,0 +1,38 @@
+@model IReadOnlyList<BackgroundJobRun>
+@{
+    ViewData["Title"] = "Background jobs";
+    Layout = "_StaffLayout";
+}
+<h1 style="font-size:1.5rem">Background jobs</h1>
+<p class="muted small">Hold expiry runs every 20 seconds; notification dispatch every 15 seconds; reminders hourly.</p>
+
+<div class="card">
+    <div class="card-head"><h3 style="font-size:1rem">Recent runs</h3></div>
+    @if (!Model.Any())
+    {
+        <div class="empty" style="padding:44px 20px"><p class="small" style="margin:0">No runs recorded yet.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead><tr><th>Job</th><th>Started</th><th>Duration</th><th>Result</th><th>Detail</th></tr></thead>
+                <tbody>
+                    @foreach (var j in Model)
+                    {
+                        <tr>
+                            <td data-label="Job" class="small"><strong>@j.JobName</strong></td>
+                            <td data-label="Started" class="small mono">@j.StartedUtc.ToString("dd MMM HH:mm:ss")</td>
+                            <td data-label="Duration" class="small">@((j.CompletedUtc - j.StartedUtc)?.TotalMilliseconds.ToString("N0") ?? "—") ms</td>
+                            <td data-label="Result">
+                                @if (j.Success) { <span class="badge badge-ok">OK</span> }
+                                else { <span class="badge badge-danger">Failed</span> }
+                            </td>
+                            <td data-label="Detail" class="small muted">@j.Message</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

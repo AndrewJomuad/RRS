@@ -1,0 +1,68 @@
+@model AuditLogViewModel
+@{
+    ViewData["Title"] = "Audit log";
+    Layout = "_StaffLayout";
+    var qs = $"?q={Uri.EscapeDataString(Model.Query ?? "")}&entity={Model.Entity}&from={Model.From?.ToString("yyyy-MM-dd")}&to={Model.To?.ToString("yyyy-MM-dd")}";
+}
+<h1 style="font-size:1.5rem">Audit log</h1>
+<p class="muted small">Append-only. No application role can update or delete these records.</p>
+
+<div class="card" style="margin-bottom:18px">
+    <div class="card-body" style="padding:16px 20px">
+        <form method="get" asp-action="Audit" class="row-flex" style="gap:10px;align-items:flex-end">
+            <div class="field" style="margin:0;flex:1;min-width:200px">
+                <label for="q">Search</label>
+                <input id="q" name="q" value="@Model.Query" placeholder="User, entity id or reason" />
+            </div>
+            <div class="field" style="margin:0;min-width:160px">
+                <label for="entity">Entity</label>
+                <input id="entity" name="entity" value="@Model.Entity" placeholder="Reservation" />
+            </div>
+            <div class="field" style="margin:0;width:150px">
+                <label for="from">From</label>
+                <input id="from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="field" style="margin:0;width:150px">
+                <label for="to">To</label>
+                <input id="to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" />
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3 style="font-size:1rem">@Model.TotalCount.ToString("N0") entries</h3>
+        <span class="tiny muted">page @Model.Page of @Model.TotalPages</span>
+    </div>
+    @if (!Model.Logs.Any())
+    {
+        <div class="empty" style="padding:44px 20px"><p class="small" style="margin:0">No entries match.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead><tr><th>When (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Entity</th><th>IP</th><th>Reason</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Logs)
+                    {
+                        <tr>
+                            <td data-label="When" class="small nowrap mono">@a.TimestampUtc.ToString("dd MMM yy HH:mm:ss")</td>
+                            <td data-label="User" class="small">@a.UserName</td>
+                            <td data-label="Role" class="small muted">@a.UserRole</td>
+                            <td data-label="Action"><span class="badge badge-neutral">@a.Action</span></td>
+                            <td data-label="Entity" class="small">@a.Entity @(a.EntityId != null ? "#" + a.EntityId : "")</td>
+                            <td data-label="IP" class="small mono muted">@a.SourceIp</td>
+                            <td data-label="Reason" class="small">@a.Reason</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-foot">
+            <partial name="_Pager" model="@(new PagerModel { Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.TotalCount, BaseUrl = Url.Action("Audit") + qs })" />
+        </div>
+    }
+</div>

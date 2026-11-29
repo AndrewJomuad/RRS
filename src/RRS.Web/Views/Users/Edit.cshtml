@@ -1,0 +1,95 @@
+@model UserEditViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "New staff account" : "Edit " + Model.User.FullName;
+    Layout = "_StaffLayout";
+    var u = Model.User;
+}
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Staff &amp; roles</a> / <span>@(Model.IsNew ? "New" : u.FullName)</span>
+</nav>
+<h1 style="font-size:1.5rem">@(Model.IsNew ? "New staff account" : u.FullName)</h1>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+
+<div class="card" style="max-width:640px">
+    <div class="card-body">
+        <form method="post" asp-action="Save" asp-route-id="@(Model.IsNew ? (string?)null : u.Id)" data-once>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                <div class="field">
+                    <label for="fn">First name</label>
+                    <input id="fn" name="FirstName" value="@u.FirstName" required maxlength="100" />
+                </div>
+                <div class="field">
+                    <label for="ln">Last name</label>
+                    <input id="ln" name="LastName" value="@u.LastName" required maxlength="100" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="em">Email</label>
+                <input id="em" name="Email" type="email" value="@u.Email" required maxlength="256" />
+            </div>
+
+            <div class="field">
+                <label for="un">Username</label>
+                <input id="un" name="UserName" value="@u.UserName" required maxlength="64" />
+            </div>
+
+            <div class="field">
+                <label for="ph">Phone</label>
+                <input id="ph" name="PhoneNumber" type="tel" value="@u.PhoneNumber" maxlength="40" />
+            </div>
+
+            <div class="field">
+                <label for="role">Role</label>
+                <select id="role" name="Role" required>
+                    @foreach (var r in Roles.All)
+                    {
+                        <option value="@r" selected="@(Model.Role == r)">@Roles.Display(r)</option>
+                    }
+                </select>
+                <span class="tiny muted">Permissions are enforced server-side by policy, not by hiding buttons.</span>
+            </div>
+
+            @if (Model.IsNew)
+            {
+                <div class="field">
+                    <label for="pw">Initial password</label>
+                    <input id="pw" name="Password" type="password" minlength="8" required autocomplete="new-password" />
+                    <span class="tiny muted">At least 8 characters with upper case, lower case and a digit. The user should change it at first sign-in.</span>
+                </div>
+            }
+
+            <label class="check" style="margin-bottom:18px">
+                <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsNew || u.IsActive)" />
+                <span>Account active — can sign in</span>
+            </label>
+
+            <div class="row-flex">
+                <button type="submit" class="btn btn-primary">Save account</button>
+                <a class="btn btn-ghost" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+
+        @if (!Model.IsNew)
+        {
+            <hr class="divider" />
+            <div class="row-flex" style="gap:8px">
+                <form method="post" asp-action="ResetMfa" asp-route-id="@u.Id" data-confirm="Reset two-factor authentication for this user?">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline btn-sm">Reset 2FA</button>
+                </form>
+                <form method="post" asp-action="Unlock" asp-route-id="@u.Id">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline btn-sm">Unlock account</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

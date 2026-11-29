@@ -1,0 +1,99 @@
+@model ConfirmationViewModel
+@{
+    ViewData["Title"] = "Booking confirmed";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<section class="section-sm">
+    <div class="wrap wrap-narrow">
+        <div class="steps" aria-label="Booking progress">
+            <div class="step done"><span class="step-num"><i class="bi bi-check2" aria-hidden="true"></i></span> Choose room</div>
+            <div class="step done"><span class="step-num"><i class="bi bi-check2" aria-hidden="true"></i></span> Guest details</div>
+            <div class="step active"><span class="step-num">3</span> Confirmation</div>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+            <div style="background:var(--brand);color:#fff;padding:34px 32px">
+                <div class="row-flex" style="gap:14px;margin-bottom:10px">
+                    <i class="bi bi-check-circle-fill" style="font-size:1.6rem;color:var(--accent)" aria-hidden="true"></i>
+                    <span class="eyebrow" style="color:var(--accent);margin:0">Reservation confirmed</span>
+                </div>
+                <h1 style="color:#fff;font-size:1.9rem;margin-bottom:.2em">You're booked, @r.GuestFirstName.</h1>
+                <p style="color:rgba(255,255,255,.8);margin:0">
+                    A confirmation has been sent to @r.GuestEmail.
+                </p>
+            </div>
+
+            <div class="card-body">
+                <div style="background:var(--sand);border-radius:var(--radius);padding:20px;margin-bottom:24px">
+                    <div class="spread">
+                        <div>
+                            <div class="tiny muted" style="letter-spacing:.1em;text-transform:uppercase;font-weight:700">Confirmation number</div>
+                            <div class="mono" style="font-size:1.35rem;font-weight:600;letter-spacing:.02em">@r.ConfirmationNumber</div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" data-copy="@r.ConfirmationNumber">
+                            <i class="bi bi-clipboard" aria-hidden="true"></i> Copy
+                        </button>
+                    </div>
+                </div>
+
+                <dl class="kv" style="margin-bottom:24px">
+                    <dt>Room</dt><dd>@r.RoomType?.Name</dd>
+                    <dt>Check in</dt><dd>@r.CheckInDate.ToString("dddd d MMMM yyyy") · from 14:00</dd>
+                    <dt>Check out</dt><dd>@r.CheckOutDate.ToString("dddd d MMMM yyyy") · by 12:00</dd>
+                    <dt>Guests</dt><dd>@r.Adults adult@(r.Adults == 1 ? "" : "s")@(r.Children > 0 ? $", {r.Children} child" : "")</dd>
+                    <dt>Nights</dt><dd>@r.Nights</dd>
+                    <dt>Status</dt><dd><partial name="_StatusBadge" model="@r.Status.ToString()" /></dd>
+                    <dt>Payment</dt><dd><partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" /></dd>
+                </dl>
+
+                <hr class="divider" />
+
+                <div class="summary-row"><span class="lbl">Room subtotal</span><span>@sym@r.RoomSubtotal.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Tax</span><span>@sym@r.TaxAmount.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Service charge</span><span>@sym@r.ServiceChargeAmount.ToString("N2")</span></div>
+                <div class="summary-row total"><span>Total</span><span>@sym@r.TotalAmount.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                @if (r.OutstandingBalance > 0)
+                {
+                    <div class="summary-row" style="color:var(--warn);font-weight:600">
+                        <span>Balance due at property</span><span>@sym@r.OutstandingBalance.ToString("N2")</span>
+                    </div>
+                }
+
+                @if (Model.IsSandboxPayment)
+                {
+                    <div class="alert alert-warning" style="margin-top:20px">
+                        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+                        <div class="small">
+                            <strong>Sandbox payment.</strong> This booking was paid through the test gateway.
+                            No real money moved. Configure live gateway credentials in
+                            <code>appsettings.json</code> to take real payments.
+                        </div>
+                    </div>
+                }
+
+                <div class="row-flex" style="margin-top:26px">
+                    <a class="btn btn-primary" asp-controller="Booking" asp-action="Receipt" asp-route-id="@r.Id">
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download receipt
+                    </a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="btn btn-outline" asp-controller="MyReservations" asp-action="Details" asp-route-id="@r.Id">Manage booking</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline" asp-controller="MyReservations" asp-action="Lookup">Find my booking</a>
+                    }
+                    <a class="btn btn-ghost" asp-controller="Home" asp-action="Index">Back to home</a>
+                </div>
+            </div>
+        </div>
+
+        <p class="small muted text-center" style="margin-top:22px">
+            Need to change something? Free cancellation until
+            @r.CheckInDate.ToDateTime(new TimeOnly(14, 0)).AddHours(-Model.Settings.CancellationCutoffHours).ToString("d MMM yyyy HH:mm") UTC.
+        </p>
+    </div>
+</section>

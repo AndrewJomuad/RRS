@@ -1,0 +1,84 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create an account";
+}
+
+<div class="auth-shell">
+    <aside class="auth-aside">
+        <div>
+            <div class="brand" style="color:#fff">
+                <span class="brand-mark" style="background:var(--accent);color:#241c00" aria-hidden="true">HH</span>
+                <span>@ViewData["HotelName"]</span>
+            </div>
+        </div>
+        <div>
+            <h2>One account, every stay.</h2>
+            <p>Keep your booking history in one place, change dates in a couple of clicks, and download receipts whenever you need them.</p>
+        </div>
+        <p class="tiny" style="color:rgba(255,255,255,.45)">We never store card numbers.</p>
+    </aside>
+
+    <div class="auth-main">
+        <div class="auth-card">
+            <h1 style="font-size:1.7rem">Create your account</h1>
+            <p class="muted small">Takes about thirty seconds.</p>
+
+            <form method="post" asp-controller="Account" asp-action="Register" data-once>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="field">
+                        <label asp-for="FirstName">First name</label>
+                        <input asp-for="FirstName" autocomplete="given-name" required />
+                        <span asp-validation-for="FirstName" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="LastName">Last name</label>
+                        <input asp-for="LastName" autocomplete="family-name" required />
+                        <span asp-validation-for="LastName" class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Email">Email</label>
+                    <input asp-for="Email" type="email" autocomplete="email" required />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Phone">Phone</label>
+                    <input asp-for="Phone" type="tel" autocomplete="tel" required />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Password">Password</label>
+                    <input asp-for="Password" type="password" autocomplete="new-password" required />
+                    <span class="tiny muted">At least 8 characters with upper case, lower case and a digit.</span>
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="ConfirmPassword">Confirm password</label>
+                    <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required />
+                    <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                </div>
+
+                <label class="check" style="margin-bottom:20px">
+                    <input asp-for="AcceptTerms" />
+                    <span>I accept the terms of service and the cancellation policy.</span>
+                </label>
+                <span asp-validation-for="AcceptTerms" class="field-error" style="margin-top:-14px;margin-bottom:14px"></span>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Create account</button>
+            </form>
+
+            <p class="small muted text-center" style="margin-top:22px">
+                Already registered? <a asp-controller="Account" asp-action="Login">Sign in</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

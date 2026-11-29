@@ -1,0 +1,68 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Cancel reservation";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+    var q = Model.CancellationQuote;
+}
+<section class="section-sm">
+    <div class="wrap wrap-narrow">
+        <nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:16px">
+            <a asp-action="Index">My reservations</a> / <a asp-action="Details" asp-route-id="@r.Id">@r.ConfirmationNumber</a> / <span>Cancel</span>
+        </nav>
+        <h1 style="font-size:1.8rem">Cancel this reservation?</h1>
+        <p class="lede">@r.RoomType?.Name, @r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yyyy").</p>
+
+        @if (Model.Error != null)
+        {
+            <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+        }
+
+        @if (q != null)
+        {
+            <div class="card" style="margin-bottom:20px">
+                <div class="card-head"><h3 style="font-size:1.05rem">What this will cost</h3></div>
+                <div class="card-body">
+                    <div class="summary-row"><span class="lbl">Total paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                    <div class="summary-row"><span class="lbl">Cancellation fee</span><span style="color:var(--danger)">−@sym@q.CancellationFee.ToString("N2")</span></div>
+                    <div class="summary-row total"><span>Refund due</span><span>@sym@q.RefundAmount.ToString("N2")</span></div>
+                    <p class="small muted" style="margin:14px 0 0">@q.PolicyText</p>
+                    @if (q.RefundAmount > 0)
+                    {
+                        <p class="tiny muted" style="margin:6px 0 0">Refunds are returned to the original payment method within 5–10 business days.</p>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="Cancel" asp-route-id="@r.Id" data-once
+                      data-confirm="Cancel this reservation? This cannot be undone.">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+                    <div class="field">
+                        <label for="cReason">Why are you cancelling?</label>
+                        <select id="cReason" name="Reason" required>
+                            <option value="">Choose a reason…</option>
+                            <option>Change of plans</option>
+                            <option>Found alternative accommodation</option>
+                            <option>Travel restrictions</option>
+                            <option>Illness</option>
+                            <option>Booked by mistake</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <label class="check" style="margin-bottom:20px">
+                        <input type="checkbox" name="Confirm" value="true" required />
+                        <span>I understand the cancellation fee and refund amount shown above.</span>
+                    </label>
+                    <div class="row-flex">
+                        <button type="submit" class="btn btn-danger">Cancel reservation</button>
+                        <a class="btn btn-ghost" asp-action="Details" asp-route-id="@r.Id">Keep my booking</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

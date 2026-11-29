@@ -1,0 +1,116 @@
+@model CheckOutViewModel
+@{
+    ViewData["Title"] = "Check out";
+    Layout = "_StaffLayout";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+    var canOverride = CurrentUser.IsManager || CurrentUser.IsAdmin;
+}
+
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Front desk</a> / <span>Check out @r.ConfirmationNumber</span>
+</nav>
+
+<h1 style="font-size:1.5rem">Check out @r.GuestFirstName @r.GuestLastName</h1>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start" class="co-grid">
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Settle the folio</h3></div>
+        <div class="card-body">
+            <div class="summary-row"><span class="lbl">Room charges</span><span>@sym@r.RoomSubtotal.ToString("N2")</span></div>
+            <div class="summary-row"><span class="lbl">Tax</span><span>@sym@r.TaxAmount.ToString("N2")</span></div>
+            <div class="summary-row"><span class="lbl">Service charge</span><span>@sym@r.ServiceChargeAmount.ToString("N2")</span></div>
+            <div class="summary-row total"><span>Total</span><span>@sym@r.TotalAmount.ToString("N2")</span></div>
+            <div class="summary-row"><span class="lbl">Paid to date</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+            <div class="summary-row" style="font-weight:700;font-size:1.05rem;color:@(Model.Balance > 0 ? "var(--danger)" : "var(--ok)")">
+                <span>Outstanding balance</span><span>@sym@Model.Balance.ToString("N2")</span>
+            </div>
+
+            @if (Model.Balance > 0)
+            {
+                <div class="alert alert-warning" style="margin-top:18px">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <div class="small">
+                        A balance of <strong>@sym@Model.Balance.ToString("N2")</strong> is outstanding.
+                        Record the payment first, or — if you are a Manager — record an authorised override below.
+                    </div>
+                </div>
+
+                <a class="btn btn-primary btn-sm" asp-controller="Reservations" asp-action="RecordPayment" asp-route-id="@r.Id">
+                    <i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment
+                </a>
+            }
+
+            <hr class="divider" />
+
+            <form method="post" asp-action="CheckOut" asp-route-id="@r.Id" data-once
+                  data-confirm="Complete check-out? The room will be marked Dirty.">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                @if (Model.Balance > 0)
+                {
+                    if (canOverride)
+                    {
+                        <label class="check" style="margin-bottom:12px">
+                            <input type="checkbox" name="OverrideBalance" value="true" id="override" />
+                            <span>Override the outstanding balance (Manager authorisation)</span>
+                        </label>
+                        <div class="field" id="overrideReason" style="display:none">
+                            <label for="reason">Override reason <span class="muted">(recorded in the audit log)</span></label>
+                            <textarea id="reason" name="OverrideReason" rows="2" maxlength="500"
+                                      placeholder="e.g. Corporate account — invoice to follow"></textarea>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger" style="margin-bottom:16px">
+                            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                            <div class="small">Only a Manager or Administrator can check out with an unpaid balance.</div>
+                        </div>
+                    }
+                }
+
+                <button type="submit" class="btn btn-primary"
+                        disabled="@(Model.Balance > 0 && !canOverride)">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Complete check-out
+                </button>
+                <a class="btn btn-ghost" asp-action="Index">Cancel</a>
+            </form>
+        </div>
+    </div>
+
+    <aside class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Stay summary</h3></div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>Confirmation</dt><dd class="mono small">@r.ConfirmationNumber</dd>
+                <dt>Room</dt><dd class="mono">@(r.AssignedRoom?.RoomNumber ?? "—")</dd>
+                <dt>Room type</dt><dd>@r.RoomType?.Name</dd>
+                <dt>Stay</dt><dd>@r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yyyy")</dd>
+                <dt>Nights</dt><dd>@r.Nights</dd>
+                <dt>Status</dt><dd><partial name="_StatusBadge" model="@r.Status.ToString()" /></dd>
+            </dl>
+            <p class="tiny muted" style="margin:16px 0 0">
+                On completion the room moves to <strong>Dirty</strong> and a final receipt is generated.
+            </p>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        var ov = document.getElementById('override');
+        var box = document.getElementById('overrideReason');
+        if (ov && box) {
+            ov.addEventListener('change', function () { box.style.display = ov.checked ? '' : 'none'; });
+        }
+    </script>
+}
+
+<style>@@media (max-width: 900px) { .co-grid { grid-template-columns: 1fr !important; } }</style>

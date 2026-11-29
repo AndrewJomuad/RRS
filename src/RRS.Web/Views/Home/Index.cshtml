@@ -1,0 +1,168 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Waterfront rooms in the heart of the city";
+    var hero = Model.FeaturedRoomTypes.FirstOrDefault()?.Photos?.FirstOrDefault()?.Url
+               ?? "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=2000&q=80";
+}
+
+<section class="hero">
+    <div class="hero-bg" style="background-image:url('@hero')" role="img" aria-label="Waterfront hotel at dusk"></div>
+    <div class="wrap">
+        <span class="eyebrow">@Model.Settings.HotelName · Est. 1998</span>
+        <h1>Rooms that open onto the harbour.</h1>
+        <p class="lede">
+            Twenty-four rooms, one quiet stretch of waterfront, and a booking process that takes
+            three minutes. No queues, no phone calls, no double bookings.
+        </p>
+
+        <form class="searchbar" method="get" asp-controller="Rooms" asp-action="Search" data-date-pair>
+            <div class="sb-field">
+                <label for="heroCheckIn">Check in</label>
+                <input type="date" id="heroCheckIn" name="CheckIn" data-checkin
+                       value="@Model.Search.CheckIn.ToString("yyyy-MM-dd")"
+                       min="@DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="sb-field">
+                <label for="heroCheckOut">Check out</label>
+                <input type="date" id="heroCheckOut" name="CheckOut" data-checkout
+                       value="@Model.Search.CheckOut.ToString("yyyy-MM-dd")"
+                       min="@DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="sb-field">
+                <label for="heroAdults">Adults</label>
+                <select id="heroAdults" name="Adults">
+                    @for (var i = 1; i <= 6; i++)
+                    {
+                        <option value="@i" selected="@(Model.Search.Adults == i)">@i</option>
+                    }
+                </select>
+            </div>
+            <div class="sb-field">
+                <label for="heroChildren">Children</label>
+                <select id="heroChildren" name="Children">
+                    @for (var i = 0; i <= 4; i++)
+                    {
+                        <option value="@i" selected="@(Model.Search.Children == i)">@i</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search" aria-hidden="true"></i> Check availability
+            </button>
+        </form>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="spread" style="margin-bottom:34px">
+            <div>
+                <span class="eyebrow">Accommodation</span>
+                <h2 style="margin-bottom:.2em">Featured rooms</h2>
+                <p class="muted" style="margin:0">@Model.RoomTypeCount room types · @Model.TotalRooms rooms in total</p>
+            </div>
+            <a class="btn btn-outline" asp-controller="Rooms" asp-action="Search">
+                View all rooms <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div class="room-grid">
+            @foreach (var rt in Model.FeaturedRoomTypes)
+            {
+                var photo = rt.Photos.OrderByDescending(p => p.IsPrimary).ThenBy(p => p.SortOrder).FirstOrDefault()?.Url
+                            ?? "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80";
+                <article class="room-card">
+                    <div class="room-card-img">
+                        <img src="@photo" alt="@rt.Name" loading="lazy" />
+                    </div>
+                    <div class="room-card-body">
+                        <h3>@rt.Name</h3>
+                        <p class="desc">@rt.ShortDescription</p>
+                        <div class="chips" style="margin-top:12px">
+                            <span class="chip"><i class="bi bi-people" aria-hidden="true"></i> @rt.MaxAdults adults</span>
+                            @if (rt.MaxChildren > 0)
+                            {
+                                <span class="chip"><i class="bi bi-person-hearts" aria-hidden="true"></i> @rt.MaxChildren children</span>
+                            }
+                            <span class="chip"><i class="bi bi-rulers" aria-hidden="true"></i> @rt.SizeSqm m²</span>
+                        </div>
+                        <div class="room-card-foot">
+                            <div>
+                                <div class="price">@Model.Settings.CurrencySymbol@rt.BaseRate.ToString("N0")</div>
+                                <small class="muted">per night, excl. tax</small>
+                            </div>
+                            <a class="btn btn-primary btn-sm"
+                               asp-controller="Rooms" asp-action="Details" asp-route-slug="@rt.Slug"
+                               asp-route-checkIn="@Model.Search.CheckIn.ToString("yyyy-MM-dd")"
+                               asp-route-checkOut="@Model.Search.CheckOut.ToString("yyyy-MM-dd")"
+                               asp-route-adults="@Model.Search.Adults"
+                               asp-route-children="@Model.Search.Children">
+                                View room
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section-sand">
+    <div class="wrap">
+        <div class="feature-grid">
+            <div class="feature">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                <h4>No double bookings, ever</h4>
+                <p>Every reservation is allocated atomically against per-night inventory inside a database transaction.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <h4>10-minute hold</h4>
+                <p>Your room is held while you complete checkout. The hold releases automatically if you change your mind.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-credit-card-2-front" aria-hidden="true"></i>
+                <h4>Pay now or at the desk</h4>
+                <p>Full payment, a 30% deposit, or settle on arrival. Card details never touch our servers.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                <h4>Change your mind</h4>
+                <p>Free cancellation up to 48 hours before arrival. Modify dates online, subject to availability.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center" class="about-grid">
+            <div>
+                <span class="eyebrow">The property</span>
+                <h2>A quiet address on the water</h2>
+                <p class="lede">
+                    The Harbour House sits at the end of a working wharf, five minutes from the ferry
+                    terminal and a short walk from the city's best coffee. The building dates from 1898;
+                    the rooms were rebuilt in 2021 with soundproofed windows, blackout linen and
+                    rainfall showers.
+                </p>
+                <p class="muted">
+                    Check-in from 14:00 · Check-out by 12:00 · 24-hour front desk · Secure parking
+                    available on request.
+                </p>
+                <div class="row-flex" style="margin-top:22px">
+                    <a class="btn btn-primary" asp-controller="Rooms" asp-action="Search">Browse availability</a>
+                    <a class="btn btn-outline" asp-controller="Home" asp-action="Contact">Get in touch</a>
+                </div>
+            </div>
+            <div style="border-radius:var(--radius-lg);overflow:hidden;aspect-ratio:4/3;background:var(--sand-deep)">
+                <img src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=1200&q=80"
+                     alt="The hotel lobby with harbour views" style="width:100%;height:100%;object-fit:cover" loading="lazy" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    @@media (max-width: 860px) { .about-grid { grid-template-columns: 1fr !important; gap: 28px !important; } }
+</style>

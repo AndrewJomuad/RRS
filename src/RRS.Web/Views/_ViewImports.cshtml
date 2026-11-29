@@ -1,0 +1,9 @@
+@using Microsoft.AspNetCore.Identity
+@using RRS.Domain
+@using RRS.Domain.Entities
+@using RRS.Web.Models
+@using RRS.Web.Services
+@inject SignInManager<AppUser> SignInManager
+@inject UserManager<AppUser> UserManager
+@inject CurrentUserService CurrentUser
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers

@@ -1,0 +1,230 @@
+@model StaffDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_StaffLayout";
+    var s = Model.Stats;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<div class="spread" style="margin-bottom:22px">
+    <div>
+        <h1 style="font-size:1.6rem;margin-bottom:.1em">Good @(DateTime.UtcNow.Hour < 12 ? "morning" : DateTime.UtcNow.Hour < 18 ? "afternoon" : "evening"), @CurrentUser.DisplayName.Split(' ')[0]</h1>
+        <p class="muted small" style="margin:0">@DateTime.UtcNow.ToString("dddd d MMMM yyyy") · live figures</p>
+    </div>
+    <div class="row-flex" style="gap:8px">
+        <a class="btn btn-outline btn-sm" asp-controller="FrontDesk" asp-action="Index">Front desk</a>
+        <a class="btn btn-primary btn-sm" asp-controller="FrontDesk" asp-action="WalkIn">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Walk-in
+        </a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat stat-accent">
+        <i class="bi bi-calendar2-check stat-icon" aria-hidden="true"></i>
+        <div class="stat-label">Total reservations</div>
+        <div class="stat-value">@s.TotalReservations.ToString("N0")</div>
+        <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat stat-ok">
+        <i class="bi bi-box-arrow-in-right stat-icon" aria-hidden="true"></i>
+        <div class="stat-label">Arrivals today</div>
+        <div class="stat-value">@s.ArrivalsToday</div>
+        <div class="stat-sub">@s.DeparturesToday departing</div>
+    </div>
+    <div class="stat">
+        <i class="bi bi-door-open stat-icon" aria-hidden="true"></i>
+        <div class="stat-label">Occupancy</div>
+        <div class="stat-value">@s.OccupancyPercent.ToString("N0")<small>%</small></div>
+        <div class="stat-sub">@s.OccupiedRooms of @s.TotalRooms rooms</div>
+    </div>
+    <div class="stat stat-warn">
+        <i class="bi bi-cash-coin stat-icon" aria-hidden="true"></i>
+        <div class="stat-label">Revenue today</div>
+        <div class="stat-value">@sym@s.RevenueToday.ToString("N0")</div>
+        <div class="stat-sub">@sym@s.RevenueMonth.ToString("N0") this month</div>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat">
+        <div class="stat-label">Available rooms</div>
+        <div class="stat-value" style="font-size:1.5rem">@s.AvailableRooms</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Dirty rooms</div>
+        <div class="stat-value" style="font-size:1.5rem;color:var(--warn)">@s.DirtyRooms</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Out of service</div>
+        <div class="stat-value" style="font-size:1.5rem;color:var(--danger)">@s.OutOfServiceRooms</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Pending payments</div>
+        <div class="stat-value" style="font-size:1.5rem">@sym@s.PendingPayments.ToString("N0")</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Pending refunds</div>
+        <div class="stat-value" style="font-size:1.5rem">@sym@s.PendingRefunds.ToString("N0")</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:20px" class="dash-grid">
+    <div class="card">
+        <div class="card-head">
+            <h3 style="font-size:1rem">Reservations &amp; revenue — last 14 days</h3>
+            <span class="tiny muted">live from database</span>
+        </div>
+        <div class="card-body">
+            <div class="chart-box"><canvas id="trendChart" aria-label="Reservations and revenue trend" role="img"></canvas></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Booking sources</h3></div>
+        <div class="card-body">
+            <div class="chart-box"><canvas id="sourceChart" aria-label="Booking sources" role="img"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="dash-grid">
+    <div class="card">
+        <div class="card-head">
+            <h3 style="font-size:1rem">Today's arrivals</h3>
+            <a class="small" asp-controller="FrontDesk" asp-action="Index">View all</a>
+        </div>
+        @if (!Model.Arrivals.Any())
+        {
+            <div class="empty" style="padding:36px 20px">
+                <i class="bi bi-sun" aria-hidden="true"></i>
+                <p class="small" style="margin:0">No arrivals scheduled today.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data responsive">
+                    <thead><tr><th>Guest</th><th>Room type</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Arrivals.Take(6))
+                        {
+                            <tr>
+                                <td data-label="Guest">
+                                    <a asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id">@r.GuestFirstName @r.GuestLastName</a>
+                                    <div class="tiny muted mono">@r.ConfirmationNumber</div>
+                                </td>
+                                <td data-label="Room type" class="small">@r.RoomType?.Name</td>
+                                <td data-label="Status"><partial name="_StatusBadge" model="@r.Status.ToString()" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Recent activity</h3></div>
+        <div class="card-body">
+            @if (!Model.RecentActivity.Any())
+            {
+                <p class="small muted" style="margin:0">No activity recorded yet.</p>
+            }
+            else
+            {
+                <ul class="timeline">
+                    @foreach (var a in Model.RecentActivity.Take(8))
+                    {
+                        <li>
+                            <div class="t-time">@a.TimestampUtc.ToString("d MMM HH:mm") · @a.UserName</div>
+                            <div class="t-text">@a.Action @a.Entity @(a.EntityId != null ? "#" + a.EntityId : "")</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<style>@@media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr !important; } }</style>
+
+@section Scripts {
+    <script>
+        (function () {
+            var trend = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewData["Trend"] ?? new object[0]));
+            var sources = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewData["Sources"] ?? new object[0]));
+
+            var ink = '#0d1b1e', muted = '#6b7c7f', line = '#e3e7e6';
+
+            if (document.getElementById('trendChart') && trend.length) {
+                new Chart(document.getElementById('trendChart'), {
+                    data: {
+                        labels: trend.map(function (d) { return d.label; }),
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Reservations',
+                                data: trend.map(function (d) { return d.count; }),
+                                backgroundColor: 'rgba(15,61,62,.82)',
+                                borderRadius: 4,
+                                yAxisID: 'y'
+                            },
+                            {
+                                type: 'line',
+                                label: 'Revenue',
+                                data: trend.map(function (d) { return d.revenue; }),
+                                borderColor: '#c9a227',
+                                backgroundColor: 'rgba(201,162,39,.12)',
+                                borderWidth: 2,
+                                tension: .35,
+                                pointRadius: 3,
+                                fill: true,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 }, color: muted } }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: muted, font: { size: 10 } } },
+                            y: { beginAtZero: true, grid: { color: line }, ticks: { color: muted, font: { size: 10 }, precision: 0 } },
+                            y1: {
+                                beginAtZero: true, position: 'right',
+                                grid: { display: false },
+                                ticks: { color: muted, font: { size: 10 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (document.getElementById('sourceChart') && sources.length) {
+                new Chart(document.getElementById('sourceChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: sources.map(function (d) { return d.label; }),
+                        datasets: [{
+                            data: sources.map(function (d) { return d.count; }),
+                            backgroundColor: ['#0f3d3e', '#2a7d7c', '#c9a227', '#8fa8a6', '#b3261e'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 }, color: muted } }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

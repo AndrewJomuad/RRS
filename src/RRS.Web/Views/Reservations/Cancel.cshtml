@@ -1,0 +1,91 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Cancel reservation";
+    Layout = "_StaffLayout";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+    var q = Model.CancellationQuote;
+    var canWaive = CurrentUser.IsManager || CurrentUser.IsAdmin;
+}
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Reservations</a> / <a asp-action="Details" asp-route-id="@r.Id">@r.ConfirmationNumber</a> / <span>Cancel</span>
+</nav>
+<h1 style="font-size:1.5rem">Cancel reservation</h1>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start" class="cx-grid">
+    <div class="card">
+        <div class="card-body">
+            <form method="post" asp-action="Cancel" asp-route-id="@r.Id" data-once
+                  data-confirm="Cancel this reservation and release the room?">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div class="field">
+                    <label for="reason">Cancellation reason</label>
+                    <select id="reason" name="Reason" required>
+                        <option value="">Choose…</option>
+                        <option>Guest request</option>
+                        <option>Payment failure</option>
+                        <option>Duplicate booking</option>
+                        <option>Property unavailable</option>
+                        <option>Force majeure</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+                @if (canWaive)
+                {
+                    <label class="check" style="margin-bottom:12px">
+                        <input type="checkbox" name="WaiveFee" value="true" id="waive" />
+                        <span>Waive the cancellation fee (Manager authorisation)</span>
+                    </label>
+                    <div class="field" id="waiveReason" style="display:none">
+                        <label for="wr">Waiver justification</label>
+                        <textarea id="wr" name="OverrideReason" rows="2" maxlength="500"></textarea>
+                    </div>
+                }
+
+                <label class="check" style="margin-bottom:18px">
+                    <input type="checkbox" name="Confirm" value="true" required />
+                    <span>I confirm the fee and refund shown here.</span>
+                </label>
+
+                <div class="row-flex">
+                    <button type="submit" class="btn btn-danger">Cancel reservation</button>
+                    <a class="btn btn-ghost" asp-action="Details" asp-route-id="@r.Id">Keep booking</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <aside class="card">
+        <div class="card-head"><h4 style="font-size:.95rem">Financial impact</h4></div>
+        <div class="card-body">
+            @if (q != null)
+            {
+                <div class="summary-row"><span class="lbl">Paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Fee</span><span style="color:var(--danger)">−@sym@q.CancellationFee.ToString("N2")</span></div>
+                <div class="summary-row total"><span>Refund</span><span>@sym@q.RefundAmount.ToString("N2")</span></div>
+                <p class="small muted" style="margin:14px 0 0">@q.PolicyText</p>
+            }
+            else
+            {
+                <p class="small muted" style="margin:0">No payment has been taken, so no refund is due.</p>
+            }
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        var w = document.getElementById('waive');
+        var wr = document.getElementById('waiveReason');
+        if (w && wr) w.addEventListener('change', function () { wr.style.display = w.checked ? '' : 'none'; });
+    </script>
+}
+<style>@@media (max-width: 900px) { .cx-grid { grid-template-columns: 1fr !important; } }</style>

@@ -1,0 +1,134 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Reservation " + Model.Reservation.ConfirmationNumber;
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<section class="section-sm">
+    <div class="wrap">
+        <nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:16px">
+            <a asp-action="Index">My reservations</a> / <span>@r.ConfirmationNumber</span>
+        </nav>
+
+        @if (Model.Error != null)
+        {
+            <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+        }
+        @if (Model.Success != null)
+        {
+            <div class="alert alert-success" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>@Model.Success</div></div>
+        }
+
+        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:32px;align-items:start" class="detail-grid">
+            <div>
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-head">
+                        <div>
+                            <div class="mono small muted">@r.ConfirmationNumber</div>
+                            <h2 style="font-size:1.4rem;margin:.1em 0 0">@r.RoomType?.Name</h2>
+                        </div>
+                        <div class="row-flex" style="gap:6px">
+                            <partial name="_StatusBadge" model="@r.Status.ToString()" />
+                            <partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" />
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <dl class="kv">
+                            <dt>Check in</dt><dd>@r.CheckInDate.ToString("dddd d MMMM yyyy") · from 14:00</dd>
+                            <dt>Check out</dt><dd>@r.CheckOutDate.ToString("dddd d MMMM yyyy") · by 12:00</dd>
+                            <dt>Nights</dt><dd>@r.Nights</dd>
+                            <dt>Guests</dt><dd>@r.Adults adult@(r.Adults == 1 ? "" : "s")@(r.Children > 0 ? $", {r.Children} child" : "")</dd>
+                            <dt>Room</dt><dd>@(r.AssignedRoom?.RoomNumber ?? "Assigned at check-in")</dd>
+                            <dt>Booked</dt><dd>@r.CreatedUtc.ToString("d MMM yyyy HH:mm") UTC</dd>
+                            @if (!string.IsNullOrWhiteSpace(r.SpecialRequests))
+                            {
+                                <dt>Requests</dt><dd>@r.SpecialRequests</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-head"><h3 style="font-size:1.05rem">Charges</h3></div>
+                    <div class="card-body">
+                        <div class="summary-row"><span class="lbl">Room (@r.Nights × @sym@r.NightlyRateSnapshot.ToString("N2"))</span><span>@sym@r.RoomSubtotal.ToString("N2")</span></div>
+                        <div class="summary-row"><span class="lbl">Tax (@r.TaxRateSnapshot.ToString("P0"))</span><span>@sym@r.TaxAmount.ToString("N2")</span></div>
+                        <div class="summary-row"><span class="lbl">Service charge (@r.ServiceChargeRateSnapshot.ToString("P0"))</span><span>@sym@r.ServiceChargeAmount.ToString("N2")</span></div>
+                        <div class="summary-row total"><span>Total</span><span>@sym@r.TotalAmount.ToString("N2")</span></div>
+                        <div class="summary-row"><span class="lbl">Paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                        @if (r.OutstandingBalance > 0)
+                        {
+                            <div class="summary-row" style="color:var(--warn);font-weight:600"><span>Balance</span><span>@sym@r.OutstandingBalance.ToString("N2")</span></div>
+                        }
+                    </div>
+                </div>
+
+                @if (r.Payments.Any())
+                {
+                    <div class="card">
+                        <div class="card-head"><h3 style="font-size:1.05rem">Payments</h3></div>
+                        <div class="table-wrap">
+                            <table class="data responsive">
+                                <thead><tr><th>Reference</th><th>Method</th><th>Status</th><th class="num">Amount</th><th>Date</th></tr></thead>
+                                <tbody>
+                                    @foreach (var p in r.Payments.OrderByDescending(x => x.CreatedUtc))
+                                    {
+                                        <tr>
+                                            <td data-label="Reference" class="mono small">@p.PaymentReference</td>
+                                            <td data-label="Method">@p.Method.ToString().Replace("AtProperty", " at property")</td>
+                                            <td data-label="Status"><partial name="_StatusBadge" model="@p.Status.ToString()" /></td>
+                                            <td data-label="Amount" class="num">@sym@p.Amount.ToString("N2")</td>
+                                            <td data-label="Date" class="small">@p.CreatedUtc.ToString("d MMM yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <aside>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-body">
+                        <h4 style="font-size:.95rem">Actions</h4>
+                        <div class="stack" style="margin-top:12px">
+                            @if (Model.CanModify)
+                            {
+                                <a class="btn btn-outline btn-block btn-sm" asp-action="Modify" asp-route-id="@r.Id">Change dates</a>
+                            }
+                            @if (Model.CanCancel)
+                            {
+                                <a class="btn btn-outline btn-block btn-sm" asp-action="Cancel" asp-route-id="@r.Id" style="color:var(--danger);border-color:#f3c9c5">Cancel reservation</a>
+                            }
+                            @if (r.OutstandingBalance > 0 && r.Status is ReservationStatus.Confirmed or ReservationStatus.PendingPayment)
+                            {
+                                <a class="btn btn-primary btn-block btn-sm" asp-controller="Payment" asp-action="Pay" asp-route-id="@r.Id">
+                                    Pay @sym@r.OutstandingBalance.ToString("N2")
+                                </a>
+                            }
+                            <a class="btn btn-ghost btn-block btn-sm" asp-controller="Booking" asp-action="Receipt" asp-route-id="@r.Id">
+                                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download receipt
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.CancellationQuote != null)
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 style="font-size:.95rem">If you cancel now</h4>
+                            <div class="summary-row"><span class="lbl">Cancellation fee</span><span>@sym@Model.CancellationQuote.CancellationFee.ToString("N2")</span></div>
+                            <div class="summary-row"><span class="lbl">Refund</span><span>@sym@Model.CancellationQuote.RefundAmount.ToString("N2")</span></div>
+                            <p class="tiny muted" style="margin:10px 0 0">@Model.CancellationQuote.PolicyText</p>
+                        </div>
+                    </div>
+                }
+            </aside>
+        </div>
+    </div>
+</section>
+
+<style>@@media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr !important; } }</style>

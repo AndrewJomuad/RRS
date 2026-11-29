@@ -1,0 +1,24 @@
+@model RRS.Web.Models.PagerModel
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="Pagination">
+        <a class="@(Model.Page <= 1 ? "disabled" : "")" href="@Model.UrlFor(Model.Page - 1)" aria-label="Previous page">&larr;</a>
+        @{
+            var start = Math.Max(1, Model.Page - 2);
+            var end = Math.Min(Model.TotalPages, start + 4);
+            start = Math.Max(1, end - 4);
+        }
+        @for (var i = start; i <= end; i++)
+        {
+            if (i == Model.Page)
+            {
+                <span class="current" aria-current="page">@i</span>
+            }
+            else
+            {
+                <a href="@Model.UrlFor(i)">@i</a>
+            }
+        }
+        <a class="@(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@Model.UrlFor(Model.Page + 1)" aria-label="Next page">&rarr;</a>
+    </nav>
+}

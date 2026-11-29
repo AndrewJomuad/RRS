@@ -1,0 +1,66 @@
+@model RoomEditViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "New room" : "Edit room " + Model.Room.RoomNumber;
+    Layout = "_StaffLayout";
+    var r = Model.Room;
+}
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Rooms">Rooms</a> / <span>@(Model.IsNew ? "New" : r.RoomNumber)</span>
+</nav>
+<h1 style="font-size:1.5rem">@(Model.IsNew ? "New room" : "Room " + r.RoomNumber)</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@TempData["Error"]</div></div>
+}
+
+<div class="card" style="max-width:620px">
+    <div class="card-body">
+        <form method="post" asp-action="SaveRoom" asp-route-id="@(Model.IsNew ? (int?)null : r.Id)" data-once>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                <div class="field">
+                    <label for="num">Room number</label>
+                    <input id="num" name="RoomNumber" value="@r.RoomNumber" required maxlength="20" />
+                    <span class="tiny muted">Must be unique across the property.</span>
+                </div>
+                <div class="field">
+                    <label for="floor">Floor</label>
+                    <input id="floor" name="Floor" type="number" min="0" max="99" value="@(r.Floor == 0 ? 1 : r.Floor)" required />
+                </div>
+            </div>
+            <div class="field">
+                <label for="type">Room type</label>
+                <select id="type" name="RoomTypeId" required>
+                    <option value="">Choose…</option>
+                    @foreach (var t in Model.RoomTypes)
+                    {
+                        <option value="@t.Id" selected="@(r.RoomTypeId == t.Id)">@t.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="status">Operational status</label>
+                <select id="status" name="Status">
+                    <option value="Clean" selected="@(r.Status == RoomStatus.Clean)">Clean</option>
+                    <option value="Dirty" selected="@(r.Status == RoomStatus.Dirty)">Dirty</option>
+                    <option value="OutOfService" selected="@(r.Status == RoomStatus.OutOfService)">Out of service</option>
+                </select>
+                <span class="tiny muted">Occupied is set by check-in only.</span>
+            </div>
+            <div class="field">
+                <label for="notes">Notes</label>
+                <textarea id="notes" name="Notes" rows="2" maxlength="500">@r.Notes</textarea>
+            </div>
+            <label class="check" style="margin-bottom:18px">
+                <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsNew || r.IsActive)" />
+                <span>Active — available for allocation</span>
+            </label>
+            <div class="row-flex">
+                <button type="submit" class="btn btn-primary">Save room</button>
+                <a class="btn btn-ghost" asp-action="Rooms">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

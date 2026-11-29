@@ -1,0 +1,118 @@
+@model CheckInViewModel
+@{
+    ViewData["Title"] = "Check in";
+    Layout = "_StaffLayout";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Front desk</a> / <span>Check in @r.ConfirmationNumber</span>
+</nav>
+
+<h1 style="font-size:1.5rem">Check in @r.GuestFirstName @r.GuestLastName</h1>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start" class="ci-grid">
+    <div class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Verification &amp; room assignment</h3></div>
+        <div class="card-body">
+            <form method="post" asp-action="CheckIn" asp-route-id="@r.Id" data-once>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <div class="small">
+                        Check-in requires a verified ID, a <strong>Clean</strong> room of the booked type that is
+                        neither occupied nor out of service. The room becomes <strong>Occupied</strong> and the
+                        reservation moves to <strong>Checked-In</strong>.
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <div class="field">
+                        <label for="idType">ID document type</label>
+                        <select id="idType" name="IdDocumentType" required>
+                            <option selected="@(Model.IdDocumentType == "Passport")">Passport</option>
+                            <option selected="@(Model.IdDocumentType == "DrivingLicence")">Driving licence</option>
+                            <option selected="@(Model.IdDocumentType == "NationalId")">National ID</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="idNum">ID document number</label>
+                        <input id="idNum" name="IdDocumentNumber" value="@Model.IdDocumentNumber" required maxlength="60" />
+                    </div>
+                </div>
+
+                <label class="check" style="margin-bottom:18px">
+                    <input type="checkbox" name="IdVerified" value="true" checked="@Model.IdVerified" required />
+                    <span>I have sighted the guest's identification and it matches the booking name.</span>
+                </label>
+
+                <div class="field">
+                    <label for="roomId">Assign room</label>
+                    <select id="roomId" name="RoomId" required>
+                        <option value="">Choose a clean room…</option>
+                        @foreach (var room in Model.AvailableRooms)
+                        {
+                            <option value="@room.Id" selected="@(Model.RoomId == room.Id)">
+                                @room.RoomNumber — @room.RoomType?.Name (floor @room.Floor)
+                            </option>
+                        }
+                    </select>
+                    @if (!Model.AvailableRooms.Any())
+                    {
+                        <span class="field-error">No clean rooms of this type are free. Clean a room first or reassign.</span>
+                    }
+                </div>
+
+                <div class="field">
+                    <label for="notes">Notes <span class="muted">(optional)</span></label>
+                    <textarea id="notes" name="Notes" rows="2" maxlength="500">@Model.Notes</textarea>
+                </div>
+
+                <div class="row-flex">
+                    <button type="submit" class="btn btn-primary" disabled="@(!Model.AvailableRooms.Any())">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Complete check-in
+                    </button>
+                    <a class="btn btn-ghost" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <aside class="card">
+        <div class="card-head"><h3 style="font-size:1rem">Booking summary</h3></div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>Confirmation</dt><dd class="mono small">@r.ConfirmationNumber</dd>
+                <dt>Room type</dt><dd>@r.RoomType?.Name</dd>
+                <dt>Stay</dt><dd>@r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yyyy")</dd>
+                <dt>Nights</dt><dd>@r.Nights</dd>
+                <dt>Guests</dt><dd>@r.Adults + @r.Children</dd>
+                <dt>Status</dt><dd><partial name="_StatusBadge" model="@r.Status.ToString()" /></dd>
+                <dt>Payment</dt><dd><partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" /></dd>
+                <dt>Total</dt><dd>@sym@r.TotalAmount.ToString("N2")</dd>
+                <dt>Paid</dt><dd>@sym@r.AmountPaid.ToString("N2")</dd>
+                <dt>Balance</dt>
+                <dd style="@(r.OutstandingBalance > 0 ? "color:var(--warn);font-weight:600" : "")">
+                    @sym@r.OutstandingBalance.ToString("N2")
+                </dd>
+            </dl>
+            @if (r.OutstandingBalance > 0)
+            {
+                <div class="alert alert-warning" style="margin:16px 0 0">
+                    <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                    <div class="small">Collect @sym@r.OutstandingBalance.ToString("N2") at the desk. Check-in is still permitted; the balance is due at check-out.</div>
+                </div>
+            }
+        </div>
+    </aside>
+</div>
+
+<style>@@media (max-width: 900px) { .ci-grid { grid-template-columns: 1fr !important; } }</style>

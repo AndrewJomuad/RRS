@@ -1,0 +1,44 @@
+@model IReadOnlyList<RoomType>
+@{
+    ViewData["Title"] = "Rooms & Suites";
+    var sym = (string)(ViewData["CurrencySymbol"] ?? "$");
+}
+
+<section class="section-sm" style="background:var(--sand);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+        <span class="eyebrow">Accommodation</span>
+        <h1 style="margin-bottom:.2em">Rooms &amp; suites</h1>
+        <p class="lede" style="margin:0">Four room types across three floors. Every room has a harbour-facing window, blackout linen and a rainfall shower.</p>
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="wrap">
+        <div class="room-grid">
+            @foreach (var rt in Model)
+            {
+                var photo = rt.Photos.OrderByDescending(p => p.IsPrimary).ThenBy(p => p.SortOrder).FirstOrDefault()?.Url
+                            ?? "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80";
+                <article class="room-card">
+                    <div class="room-card-img"><img src="@photo" alt="@rt.Name" loading="lazy" /></div>
+                    <div class="room-card-body">
+                        <h3>@rt.Name</h3>
+                        <p class="desc">@rt.ShortDescription</p>
+                        <div class="chips" style="margin-top:12px">
+                            <span class="chip"><i class="bi bi-people" aria-hidden="true"></i> @rt.MaxAdults adults</span>
+                            <span class="chip"><i class="bi bi-bed" aria-hidden="true"></i> @rt.BedConfiguration</span>
+                            <span class="chip"><i class="bi bi-rulers" aria-hidden="true"></i> @rt.SizeSqm m²</span>
+                        </div>
+                        <div class="room-card-foot">
+                            <div>
+                                <div class="price">@sym@rt.BaseRate.ToString("N0")</div>
+                                <small class="muted">per night, excl. tax</small>
+                            </div>
+                            <a class="btn btn-primary btn-sm" asp-controller="Rooms" asp-action="Details" asp-route-slug="@rt.Slug">View &amp; book</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</section>

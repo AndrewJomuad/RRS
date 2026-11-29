@@ -1,0 +1,43 @@
+@model IReadOnlyList<RoomType>
+@{
+    ViewData["Title"] = "Room types";
+    Layout = "_StaffLayout";
+    var sym = (string)(ViewData["CurrencySymbol"] ?? "$");
+}
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Room types</h1>
+        <p class="muted small" style="margin:0">@Model.Count type@(Model.Count == 1 ? "" : "s") · @Model.Sum(t => t.Rooms?.Count ?? 0) physical rooms</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="EditRoomType"><i class="bi bi-plus-lg" aria-hidden="true"></i> New room type</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data responsive">
+            <thead><tr><th>Type</th><th>Capacity</th><th>Beds</th><th class="num">Base rate</th><th>Rooms</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td data-label="Type">
+                            <strong>@t.Name</strong>
+                            <div class="tiny muted">@t.ShortDescription</div>
+                        </td>
+                        <td data-label="Capacity" class="small">@t.MaxAdults + @t.MaxChildren</td>
+                        <td data-label="Beds" class="small">@t.BedConfiguration</td>
+                        <td data-label="Base rate" class="num">@sym@t.BaseRate.ToString("N2")</td>
+                        <td data-label="Rooms">@(t.Rooms?.Count ?? 0)</td>
+                        <td data-label="Status">
+                            @if (t.IsActive) { <span class="badge badge-ok">Active</span> }
+                            else { <span class="badge badge-neutral">Inactive</span> }
+                        </td>
+                        <td data-label="">
+                            <a class="btn btn-ghost btn-sm" asp-action="EditRoomType" asp-route-id="@t.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

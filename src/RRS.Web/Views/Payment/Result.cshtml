@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Payment result";
+    var ok = (bool)(ViewData["Success"] ?? false);
+    var message = ViewData["Message"] as string;
+    var confirmation = ViewData["Confirmation"] as string;
+}
+<section class="section">
+    <div class="wrap wrap-narrow text-center">
+        @if (ok)
+        {
+            <i class="bi bi-check-circle-fill" style="font-size:3rem;color:var(--ok)" aria-hidden="true"></i>
+            <h1 style="font-size:1.9rem;margin-top:16px">Payment received</h1>
+        }
+        else
+        {
+            <i class="bi bi-x-circle-fill" style="font-size:3rem;color:var(--danger)" aria-hidden="true"></i>
+            <h1 style="font-size:1.9rem;margin-top:16px">Payment not completed</h1>
+        }
+        <p class="lede" style="margin:0 auto 24px">@message</p>
+        <div class="row-flex" style="justify-content:center">
+            @if (confirmation != null)
+            {
+                <a class="btn btn-primary" asp-controller="Booking" asp-action="Confirmation" asp-route-confirmation="@confirmation">View booking</a>
+            }
+            <a class="btn btn-outline" asp-controller="MyReservations" asp-action="Index">My reservations</a>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " + ViewData["HotelName"] : ViewData["HotelName"])</title>
+    <meta name="description" content="@(ViewData["MetaDescription"] ?? "Book your stay at The Harbour House — waterfront rooms, considered service, and effortless online reservations.")" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+    <div class="wrap">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark" aria-hidden="true">HH</span>
+            <span>@ViewData["HotelName"]</span>
+        </a>
+
+        <button class="nav-toggle" type="button" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="Toggle navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+
+        <nav class="site-nav" id="siteNav" aria-label="Main navigation">
+            <a asp-controller="Home" asp-action="Index" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">Home</a>
+            <a asp-controller="Rooms" asp-action="Search">Rooms &amp; Suites</a>
+            <a asp-controller="Home" asp-action="Contact">Contact</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="MyReservations" asp-action="Index">My Reservations</a>
+                <a asp-controller="Profile" asp-action="Index">Profile</a>
+                @if (CurrentUser.IsStaff)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-sm" style="margin-left:6px">Staff Console</a>
+                }
+                <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login">Sign in</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm" style="margin-left:6px">Book a stay</a>
+            }
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    @if (TempData["Success"] != null)
+    {
+        <div class="wrap" style="padding-top:18px">
+            <div class="alert alert-success" role="status">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <div>@TempData["Success"]</div>
+            </div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="wrap" style="padding-top:18px">
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>@TempData["Error"]</div>
+            </div>
+        </div>
+    }
+    @RenderBody()
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="footer-grid">
+            <div>
+                <div class="brand" style="color:#fff;margin-bottom:14px">
+                    <span class="brand-mark" aria-hidden="true">HH</span>
+                    <span>@ViewData["HotelName"]</span>
+                </div>
+                <p style="max-width:34ch">A quiet waterfront address with 24 rooms, considered service and a reservation system that simply works.</p>
+            </div>
+            <div>
+                <h5>Stay</h5>
+                <a asp-controller="Rooms" asp-action="Search">Rooms &amp; Suites</a>
+                <a asp-controller="Rooms" asp-action="Search">Availability</a>
+                <a asp-controller="MyReservations" asp-action="Lookup">Find a booking</a>
+            </div>
+            <div>
+                <h5>Guest</h5>
+                <a asp-controller="Account" asp-action="Login">Sign in</a>
+                <a asp-controller="Account" asp-action="Register">Create account</a>
+                <a asp-controller="MyReservations" asp-action="Index">My reservations</a>
+            </div>
+            <div>
+                <h5>Contact</h5>
+                <a href="tel:+61255501234">+61 2 5550 1234</a>
+                <a href="mailto:stay@harbourhouse.example">stay@harbourhouse.example</a>
+                <span style="display:block;padding:4px 0">12 Harbour Esplanade<br />Sydney NSW 2000</span>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; @DateTime.UtcNow.Year @ViewData["HotelName"]. All rights reserved.</span>
+            <span>Check-in 14:00 · Check-out 12:00</span>
+        </div>
+    </div>
+</footer>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,158 @@
+@model SearchResultsViewModel
+@{
+    ViewData["Title"] = "Available rooms";
+    var f = Model.Form;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<section class="section-sm" style="background:var(--sand);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+        <form method="get" asp-controller="Rooms" asp-action="Search" data-date-pair>
+            <div class="searchbar" style="margin-top:0;box-shadow:var(--shadow);max-width:none">
+                <div class="sb-field">
+                    <label for="sIn">Check in</label>
+                    <input type="date" id="sIn" name="CheckIn" data-checkin value="@f.CheckIn.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="sb-field">
+                    <label for="sOut">Check out</label>
+                    <input type="date" id="sOut" name="CheckOut" data-checkout value="@f.CheckOut.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="sb-field">
+                    <label for="sAd">Adults</label>
+                    <select id="sAd" name="Adults">
+                        @for (var i = 1; i <= 6; i++) { <option value="@i" selected="@(f.Adults == i)">@i</option> }
+                    </select>
+                </div>
+                <div class="sb-field">
+                    <label for="sCh">Children</label>
+                    <select id="sCh" name="Children">
+                        @for (var i = 0; i <= 4; i++) { <option value="@i" selected="@(f.Children == i)">@i</option> }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> Update</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="wrap">
+        @if (Model.Error != null)
+        {
+            <div class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                <div>@Model.Error</div>
+            </div>
+        }
+
+        <div class="spread" style="margin-bottom:22px">
+            <div>
+                <h1 style="font-size:1.9rem;margin-bottom:.15em">@Model.Items.Count(r => r.IsAvailable) rooms available</h1>
+                <p class="muted" style="margin:0">
+                    @f.CheckIn.ToString("ddd d MMM") → @f.CheckOut.ToString("ddd d MMM yyyy")
+                    · @Model.Result.Nights night@(Model.Result.Nights == 1 ? "" : "s")
+                    · @f.Adults adult@(f.Adults == 1 ? "" : "s")@(f.Children > 0 ? $", {f.Children} child{(f.Children == 1 ? "" : "ren")}" : "")
+                </p>
+            </div>
+            <form method="get" asp-controller="Rooms" asp-action="Search" class="row-flex" style="gap:8px">
+                <input type="hidden" name="CheckIn" value="@f.CheckIn.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="CheckOut" value="@f.CheckOut.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="Adults" value="@f.Adults" />
+                <input type="hidden" name="Children" value="@f.Children" />
+                <label class="visually-hidden" for="sort">Sort by</label>
+                <select id="sort" name="Sort" onchange="this.form.submit()" style="min-width:190px">
+                    <option value="" selected="@(string.IsNullOrEmpty(f.Sort))">Recommended</option>
+                    <option value="price_asc" selected="@(f.Sort == "price_asc")">Price: low to high</option>
+                    <option value="price_desc" selected="@(f.Sort == "price_desc")">Price: high to low</option>
+                    <option value="capacity" selected="@(f.Sort == "capacity")">Largest capacity</option>
+                    <option value="name" selected="@(f.Sort == "name")">Name A–Z</option>
+                </select>
+            </form>
+        </div>
+
+        @if (!Model.Items.Any())
+        {
+            <div class="card empty">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <h4>No rooms match those dates</h4>
+                <p>Try shifting your stay by a day or two, or reduce the number of guests.</p>
+                <a class="btn btn-primary" asp-controller="Rooms" asp-action="Search">See all room types</a>
+            </div>
+        }
+        else
+        {
+            <div class="room-grid">
+                @foreach (var item in Model.Items)
+                {
+                    var rt = item.RoomType;
+                    var photo = rt.Photos.OrderByDescending(p => p.IsPrimary).ThenBy(p => p.SortOrder).FirstOrDefault()?.Url
+                                ?? "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80";
+                    <article class="room-card" style="@(item.IsAvailable ? "" : "opacity:.72")">
+                        <div class="room-card-img">
+                            <img src="@photo" alt="@rt.Name" loading="lazy" />
+                            @if (!item.IsAvailable)
+                            {
+                                <span class="ribbon ribbon-out">Sold out</span>
+                            }
+                            else if (item.Remaining <= 5)
+                            {
+                                <span class="ribbon ribbon-low">Only @item.Remaining left</span>
+                            }
+                        </div>
+                        <div class="room-card-body">
+                            <h3>@rt.Name</h3>
+                            <p class="desc">@rt.ShortDescription</p>
+
+                            <div class="chips" style="margin-top:10px">
+                                <span class="chip"><i class="bi bi-people" aria-hidden="true"></i> @rt.MaxAdults + @rt.MaxChildren</span>
+                                <span class="chip"><i class="bi bi-bed" aria-hidden="true"></i> @rt.BedConfiguration</span>
+                            </div>
+
+                            @if (item.IsAvailable)
+                            {
+                                <div class="summary-row" style="margin-top:14px;font-size:.82rem">
+                                    <span class="lbl">@Model.Result.Nights × @sym@item.Quote.AverageNightlyRate.ToString("N0")</span>
+                                    <span>@sym@item.Quote.RoomSubtotal.ToString("N2")</span>
+                                </div>
+                                <div class="summary-row" style="font-size:.82rem">
+                                    <span class="lbl">Taxes &amp; service</span>
+                                    <span>@sym@((item.Quote.TaxAmount + item.Quote.ServiceChargeAmount).ToString("N2"))</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="small muted" style="margin-top:14px">@item.UnavailableReason</p>
+                            }
+
+                            <div class="room-card-foot">
+                                @if (item.IsAvailable)
+                                {
+                                    <div>
+                                        <div class="price">@sym@item.Quote.Total.ToString("N0")</div>
+                                        <small class="muted">total for @Model.Result.Nights night@(Model.Result.Nights == 1 ? "" : "s")</small>
+                                    </div>
+                                    <a class="btn btn-primary btn-sm"
+                                       asp-controller="Rooms" asp-action="Details" asp-route-slug="@rt.Slug"
+                                       asp-route-checkIn="@f.CheckIn.ToString("yyyy-MM-dd")"
+                                       asp-route-checkOut="@f.CheckOut.ToString("yyyy-MM-dd")"
+                                       asp-route-adults="@f.Adults" asp-route-children="@f.Children">
+                                        Select
+                                    </a>
+                                }
+                                else
+                                {
+                                    <div>
+                                        <div class="price" style="font-size:1.1rem">@sym@rt.BaseRate.ToString("N0")</div>
+                                        <small class="muted">from, per night</small>
+                                    </div>
+                                    <a class="btn btn-outline btn-sm"
+                                       asp-controller="Rooms" asp-action="Details" asp-route-slug="@rt.Slug">Details</a>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

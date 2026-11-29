@@ -1,0 +1,43 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Pay balance";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+<section class="section-sm">
+    <div class="wrap wrap-narrow">
+        <h1 style="font-size:1.8rem">Pay your balance</h1>
+        <p class="lede">@r.RoomType?.Name · @r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yyyy")</p>
+
+        @if (Model.Error != null)
+        {
+            <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+        }
+
+        <div class="card">
+            <div class="card-body">
+                <div class="summary-row"><span class="lbl">Total</span><span>@sym@r.TotalAmount.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Already paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                <div class="summary-row total"><span>Balance due</span><span>@sym@r.OutstandingBalance.ToString("N2")</span></div>
+
+                <form method="post" asp-controller="Payment" asp-action="Pay" asp-route-id="@r.Id" style="margin-top:22px" data-once>
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="form-label">Payment method</label>
+                        <div class="row-flex" style="gap:10px">
+                            <label class="check" style="padding:10px 14px;border:1px solid var(--line);border-radius:999px">
+                                <input type="radio" name="method" value="CreditCard" checked />
+                                <span><i class="bi bi-credit-card" aria-hidden="true"></i> Card</span>
+                            </label>
+                            <label class="check" style="padding:10px 14px;border:1px solid var(--line);border-radius:999px">
+                                <input type="radio" name="method" value="EWallet" />
+                                <span><i class="bi bi-wallet2" aria-hidden="true"></i> E-wallet</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Pay @sym@r.OutstandingBalance.ToString("N2")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

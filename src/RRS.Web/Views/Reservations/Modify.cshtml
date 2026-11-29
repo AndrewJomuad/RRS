@@ -1,0 +1,48 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Modify reservation";
+    Layout = "_StaffLayout";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Reservations</a> / <a asp-action="Details" asp-route-id="@r.Id">@r.ConfirmationNumber</a> / <span>Modify</span>
+</nav>
+<h1 style="font-size:1.5rem">Modify dates</h1>
+<p class="muted small">Currently @r.CheckInDate.ToString("d MMM") → @r.CheckOutDate.ToString("d MMM yyyy") · @r.Nights night@(r.Nights == 1 ? "" : "s") · @sym@r.TotalAmount.ToString("N2")</p>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+
+<div class="card" style="max-width:640px">
+    <div class="card-body">
+        <form method="post" asp-action="Modify" asp-route-id="@r.Id" data-once data-date-pair>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                <div class="field">
+                    <label for="mIn">New check-in</label>
+                    <input type="date" id="mIn" name="CheckIn" data-checkin value="@r.CheckInDate.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="field">
+                    <label for="mOut">New check-out</label>
+                    <input type="date" id="mOut" name="CheckOut" data-checkout value="@r.CheckOutDate.ToString("yyyy-MM-dd")" required />
+                </div>
+            </div>
+            <div class="field">
+                <label for="reason">Reason <span class="muted">(recorded in the audit log)</span></label>
+                <textarea id="reason" name="Reason" rows="2" maxlength="500" required></textarea>
+            </div>
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <div class="small">Availability is re-checked inside a transaction. Any rate difference is charged or refunded automatically.</div>
+            </div>
+            <div class="row-flex">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <a class="btn btn-ghost" asp-action="Details" asp-route-id="@r.Id">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

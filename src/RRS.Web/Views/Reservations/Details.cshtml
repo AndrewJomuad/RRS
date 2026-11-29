@@ -1,0 +1,180 @@
+@model ReservationDetailViewModel
+@{
+    ViewData["Title"] = "Reservation " + Model.Reservation.ConfirmationNumber;
+    Layout = "_StaffLayout";
+    var r = Model.Reservation;
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:14px">
+    <a asp-action="Index">Reservations</a> / <span class="mono">@r.ConfirmationNumber</span>
+</nav>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>@Model.Error</div></div>
+}
+@if (Model.Success != null)
+{
+    <div class="alert alert-success" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>@Model.Success</div></div>
+}
+
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <div class="row-flex" style="gap:8px;margin-bottom:4px">
+            <span class="mono small muted">@r.ConfirmationNumber</span>
+            <partial name="_StatusBadge" model="@r.Status.ToString()" />
+            <partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" />
+        </div>
+        <h1 style="font-size:1.5rem;margin:0">@r.GuestFirstName @r.GuestLastName</h1>
+        <p class="muted small" style="margin:2px 0 0">@r.GuestEmail · @r.GuestPhone · source @r.BookingSource</p>
+    </div>
+    <div class="row-flex" style="gap:8px">
+        @if (r.Status is ReservationStatus.Confirmed or ReservationStatus.PendingPayment)
+        {
+            <a class="btn btn-primary btn-sm" asp-controller="FrontDesk" asp-action="CheckIn" asp-route-id="@r.Id">Check in</a>
+        }
+        @if (r.Status == ReservationStatus.CheckedIn)
+        {
+            <a class="btn btn-primary btn-sm" asp-controller="FrontDesk" asp-action="CheckOut" asp-route-id="@r.Id">Check out</a>
+        }
+        <a class="btn btn-outline btn-sm" asp-controller="Booking" asp-action="Receipt" asp-route-id="@r.Id">
+            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Receipt
+        </a>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start" class="res-grid">
+    <div>
+        <div class="card" style="margin-bottom:18px">
+            <div class="card-head"><h3 style="font-size:1rem">Stay</h3></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>Room type</dt><dd>@r.RoomType?.Name</dd>
+                    <dt>Assigned room</dt><dd class="mono">@(r.AssignedRoom?.RoomNumber ?? "Not yet assigned")</dd>
+                    <dt>Check in</dt><dd>@r.CheckInDate.ToString("ddd d MMM yyyy") · 14:00</dd>
+                    <dt>Check out</dt><dd>@r.CheckOutDate.ToString("ddd d MMM yyyy") · 12:00</dd>
+                    <dt>Nights</dt><dd>@r.Nights</dd>
+                    <dt>Guests</dt><dd>@r.Adults adult@(r.Adults == 1 ? "" : "s")@(r.Children > 0 ? $", {r.Children} child" : "")</dd>
+                    <dt>Booked</dt><dd>@r.CreatedUtc.ToString("d MMM yyyy HH:mm") UTC</dd>
+                    @if (!string.IsNullOrWhiteSpace(r.SpecialRequests))
+                    {
+                        <dt>Requests</dt><dd>@r.SpecialRequests</dd>
+                    }
+                    @if (r.CancelledUtc != null)
+                    {
+                        <dt>Cancelled</dt><dd>@r.CancelledUtc.Value.ToString("d MMM yyyy HH:mm") UTC — @r.CancellationReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px">
+            <div class="card-head"><h3 style="font-size:1rem">Charges (locked at booking)</h3></div>
+            <div class="card-body">
+                <div class="summary-row"><span class="lbl">Room @r.Nights × @sym@r.NightlyRateSnapshot.ToString("N2")</span><span>@sym@r.RoomSubtotal.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Tax @r.TaxRateSnapshot.ToString("P0")</span><span>@sym@r.TaxAmount.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Service @r.ServiceChargeRateSnapshot.ToString("P0")</span><span>@sym@r.ServiceChargeAmount.ToString("N2")</span></div>
+                <div class="summary-row total"><span>Total</span><span>@sym@r.TotalAmount.ToString("N2")</span></div>
+                <div class="summary-row"><span class="lbl">Paid</span><span>@sym@r.AmountPaid.ToString("N2")</span></div>
+                <div class="summary-row" style="font-weight:600;color:@(r.OutstandingBalance > 0 ? "var(--warn)" : "var(--ok)")">
+                    <span>Balance</span><span>@sym@r.OutstandingBalance.ToString("N2")</span>
+                </div>
+                <p class="tiny muted" style="margin:12px 0 0">
+                    Policy snapshot: free cancellation until @r.CancellationCutoffHoursSnapshot h before arrival.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h3 style="font-size:1rem">Payments &amp; refunds</h3></div>
+            @if (!r.Payments.Any() && !r.Refunds.Any())
+            {
+                <div class="empty" style="padding:32px 20px"><p class="small" style="margin:0">No payments recorded.</p></div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data responsive">
+                        <thead><tr><th>Reference</th><th>Method</th><th>Status</th><th class="num">Amount</th><th>When</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in r.Payments.OrderByDescending(x => x.CreatedUtc))
+                            {
+                                <tr>
+                                    <td data-label="Reference" class="mono small">@p.PaymentReference</td>
+                                    <td data-label="Method" class="small">@p.Method</td>
+                                    <td data-label="Status"><partial name="_StatusBadge" model="@p.Status.ToString()" /></td>
+                                    <td data-label="Amount" class="num">@sym@p.Amount.ToString("N2")</td>
+                                    <td data-label="When" class="small">@p.CreatedUtc.ToString("d MMM HH:mm")</td>
+                                </tr>
+                            }
+                            @foreach (var rf in r.Refunds.OrderByDescending(x => x.CreatedUtc))
+                            {
+                                <tr style="background:#fffafa">
+                                    <td data-label="Reference" class="mono small">REFUND-@rf.Id</td>
+                                    <td data-label="Method" class="small">Refund</td>
+                                    <td data-label="Status"><partial name="_StatusBadge" model="@rf.Status.ToString()" /></td>
+                                    <td data-label="Amount" class="num" style="color:var(--danger)">−@sym@rf.Amount.ToString("N2")</td>
+                                    <td data-label="When" class="small">@rf.CreatedUtc.ToString("d MMM HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <aside>
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h4 style="font-size:.95rem">Actions</h4></div>
+            <div class="card-body">
+                <div class="stack">
+                    @if (r.OutstandingBalance > 0)
+                    {
+                        <a class="btn btn-primary btn-block btn-sm" asp-action="RecordPayment" asp-route-id="@r.Id">
+                            Record payment
+                        </a>
+                    }
+                    @if (r.Status is ReservationStatus.Confirmed or ReservationStatus.PendingPayment or ReservationStatus.Held)
+                    {
+                        <a class="btn btn-outline btn-block btn-sm" asp-action="Modify" asp-route-id="@r.Id">Modify dates</a>
+                        <a class="btn btn-outline btn-block btn-sm" asp-action="Cancel" asp-route-id="@r.Id" style="color:var(--danger);border-color:#f3c9c5">Cancel booking</a>
+                    }
+                    @if (r.Status == ReservationStatus.Confirmed && r.CheckInDate < DateOnly.FromDateTime(DateTime.UtcNow))
+                    {
+                        <form method="post" asp-action="NoShow" asp-route-id="@r.Id" data-confirm="Mark this reservation as a no-show? The full stay will be charged.">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-ghost btn-block btn-sm">Mark no-show</button>
+                        </form>
+                    }
+                    <a class="btn btn-ghost btn-block btn-sm" asp-controller="Booking" asp-action="Receipt" asp-route-id="@r.Id">Download receipt</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h4 style="font-size:.95rem">History</h4></div>
+            <div class="card-body">
+                @if (ViewData["History"] is IEnumerable<RRS.Domain.Entities.AuditLog> hist && hist.Any())
+                {
+                    <ul class="timeline">
+                        @foreach (var a in hist)
+                        {
+                            <li>
+                                <div class="t-time">@a.TimestampUtc.ToString("d MMM HH:mm") · @a.UserName</div>
+                                <div class="t-text">@a.Action@(a.Reason != null ? " — " + a.Reason : "")</div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="small muted" style="margin:0">No changes recorded.</p>
+                }
+            </div>
+        </div>
+    </aside>
+</div>
+
+<style>@@media (max-width: 1000px) { .res-grid { grid-template-columns: 1fr !important; } }</style>

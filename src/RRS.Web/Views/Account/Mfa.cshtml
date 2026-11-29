@@ -1,0 +1,31 @@
+@model RRS.Web.Models.LoginViewModel
+@{ ViewData["Title"] = "Two-factor verification"; }
+<div class="auth-shell">
+    <aside class="auth-aside">
+        <div><div class="brand" style="color:#fff"><span class="brand-mark" style="background:var(--accent);color:#241c00" aria-hidden="true">HH</span><span>@ViewData["HotelName"]</span></div></div>
+        <div><h2>One more step.</h2><p>Staff accounts require a second factor. Enter the 6-digit code from your authenticator app.</p></div>
+        <p class="tiny" style="color:rgba(255,255,255,.45)">Lost your device? Ask an administrator to reset MFA.</p>
+    </aside>
+    <div class="auth-main">
+        <div class="auth-card">
+            <h1 style="font-size:1.7rem">Verification code</h1>
+            <p class="muted small">Open your authenticator app and enter the current code.</p>
+            <form method="post" asp-controller="Account" asp-action="Mfa" data-once>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+                <div class="field">
+                    <label for="code">6-digit code</label>
+                    <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                           autocomplete="one-time-code" required autofocus
+                           style="font-family:var(--font-mono);font-size:1.4rem;letter-spacing:.3em;text-align:center" />
+                </div>
+                <label class="check" style="margin-bottom:18px">
+                    <input type="checkbox" name="rememberDevice" value="true" />
+                    <span>Remember this device for 30 days</span>
+                </label>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Verify</button>
+            </form>
+        </div>
+    </div>
+</div>

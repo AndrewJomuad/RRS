@@ -1,0 +1,64 @@
+@model RefundListViewModel
+@{
+    ViewData["Title"] = "Refunds";
+    Layout = "_StaffLayout";
+    var sym = Model.Settings.CurrencySymbol;
+}
+<h1 style="font-size:1.5rem">Refunds</h1>
+<p class="muted small">Pending refunds require Manager or Administrator authorisation before they are sent to the gateway.</p>
+
+<div class="stat-grid">
+    <div class="stat stat-warn">
+        <div class="stat-label">Pending refunds</div>
+        <div class="stat-value">@sym@Model.PendingTotal.ToString("N2")</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Records</div>
+        <div class="stat-value">@Model.Refunds.Count</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3 style="font-size:1rem">Refund records</h3>
+        <div class="pill-tabs">
+            <a asp-action="Refunds" class="@(string.IsNullOrEmpty(Model.Status) ? "active" : "")">All</a>
+            <a asp-action="Refunds" asp-route-status="Pending" class="@(Model.Status == "Pending" ? "active" : "")">Pending</a>
+            <a asp-action="Refunds" asp-route-status="Completed" class="@(Model.Status == "Completed" ? "active" : "")">Completed</a>
+        </div>
+    </div>
+    @if (!Model.Refunds.Any())
+    {
+        <div class="empty" style="padding:44px 20px"><p class="small" style="margin:0">No refunds recorded.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead><tr><th>Reservation</th><th>Amount</th><th>Reason</th><th>Status</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Refunds)
+                    {
+                        <tr>
+                            <td data-label="Reservation" class="mono small">@r.Reservation?.ConfirmationNumber</td>
+                            <td data-label="Amount" class="num">@sym@r.Amount.ToString("N2")</td>
+                            <td data-label="Reason" class="small">@r.Reason</td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="@r.Status.ToString()" /></td>
+                            <td data-label="Created" class="small">@r.CreatedUtc.ToString("d MMM yy HH:mm")</td>
+                            <td data-label="">
+                                @if (r.Status == RefundStatus.Pending)
+                                {
+                                    <form method="post" asp-action="ProcessRefund" asp-route-id="@r.Id"
+                                          data-confirm="Process this refund through the gateway?">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-primary btn-sm">Process</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,71 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "Staff & roles";
+    Layout = "_StaffLayout";
+}
+<div class="spread" style="margin-bottom:18px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Staff &amp; roles</h1>
+        <p class="muted small" style="margin:0">@Model.Users.Count account@(Model.Users.Count == 1 ? "" : "s")</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-person-plus" aria-hidden="true"></i> New staff account</a>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+    <div class="card-body" style="padding:16px 20px">
+        <form method="get" asp-action="Index" class="row-flex" style="gap:10px;align-items:flex-end">
+            <div class="field" style="margin:0;flex:1;min-width:220px">
+                <label for="q">Search</label>
+                <input id="q" name="query" value="@Model.Query" placeholder="Name, email or username" />
+            </div>
+            <div class="field" style="margin:0;min-width:180px">
+                <label for="role">Role</label>
+                <select id="role" name="role">
+                    <option value="">Any role</option>
+                    @foreach (var r in Roles.All)
+                    {
+                        <option value="@r" selected="@(Model.Role == r)">@Roles.Display(r)</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a class="btn btn-ghost" asp-action="Index">Reset</a>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data responsive">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>2FA</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    var roles = Model.Roles.TryGetValue(u.Id, out var rs) ? rs : new List<string>();
+                    <tr>
+                        <td data-label="Name"><strong>@u.FullName</strong><div class="tiny muted mono">@u.UserName</div></td>
+                        <td data-label="Email" class="small">@u.Email</td>
+                        <td data-label="Role">
+                            @foreach (var r in roles)
+                            {
+                                <span class="badge badge-neutral">@Roles.Display(r)</span>
+                            }
+                        </td>
+                        <td data-label="2FA">
+                            @if (u.TwoFactorEnabled) { <span class="badge badge-ok">On</span> }
+                            else { <span class="badge badge-warn">Off</span> }
+                        </td>
+                        <td data-label="Status">
+                            @if (u.IsActive) { <span class="badge badge-ok">Active</span> }
+                            else { <span class="badge badge-danger">Deactivated</span> }
+                        </td>
+                        <td data-label="Last sign-in" class="small muted">@(u.LastLoginUtc?.ToString("d MMM yy HH:mm") ?? "Never")</td>
+                        <td data-label="">
+                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@u.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

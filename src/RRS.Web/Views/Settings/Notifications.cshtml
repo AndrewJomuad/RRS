@@ -1,0 +1,91 @@
+@model NotificationLogViewModel
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "_StaffLayout";
+}
+<h1 style="font-size:1.5rem">Notifications</h1>
+<p class="muted small">Delivery log and message templates. Failed messages retry three times with exponential backoff.</p>
+
+@if (Model.FailedCount > 0)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div><strong>@Model.FailedCount message(s) abandoned</strong> after three attempts. Review the exception list below and retry.</div>
+    </div>
+}
+
+<div class="card" style="margin-bottom:18px">
+    <div class="card-head">
+        <h3 style="font-size:1rem">Templates</h3>
+        <span class="tiny muted">@Model.Templates.Count</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data responsive">
+            <thead><tr><th>Event</th><th>Channel</th><th>Subject</th><th>Active</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Templates)
+                {
+                    <tr>
+                        <td data-label="Event" class="small">@t.Event</td>
+                        <td data-label="Channel"><span class="badge badge-neutral">@t.Channel</span></td>
+                        <td data-label="Subject" class="small">@t.Subject</td>
+                        <td data-label="Active">
+                            @if (t.IsActive) { <span class="badge badge-ok">Yes</span> }
+                            else { <span class="badge badge-neutral">No</span> }
+                        </td>
+                        <td data-label="">
+                            <a class="btn btn-ghost btn-sm" asp-action="EditTemplate" asp-route-id="@t.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3 style="font-size:1rem">Delivery log</h3>
+        <div class="pill-tabs">
+            <a asp-action="Notifications" class="@(string.IsNullOrEmpty(Model.Status) ? "active" : "")">All</a>
+            <a asp-action="Notifications" asp-route-status="Sent" class="@(Model.Status == "Sent" ? "active" : "")">Sent</a>
+            <a asp-action="Notifications" asp-route-status="Queued" class="@(Model.Status == "Queued" ? "active" : "")">Queued</a>
+            <a asp-action="Notifications" asp-route-status="Abandoned" class="@(Model.Status == "Abandoned" ? "active" : "")">Failed</a>
+        </div>
+    </div>
+    @if (!Model.Logs.Any())
+    {
+        <div class="empty" style="padding:44px 20px"><p class="small" style="margin:0">No messages logged.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead><tr><th>When</th><th>Event</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Error</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var n in Model.Logs)
+                    {
+                        <tr>
+                            <td data-label="When" class="small nowrap mono">@n.CreatedUtc.ToString("dd MMM HH:mm")</td>
+                            <td data-label="Event" class="small">@n.Event</td>
+                            <td data-label="Channel"><span class="badge badge-neutral">@n.Channel</span></td>
+                            <td data-label="Recipient" class="small">@n.Recipient</td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="@n.Status.ToString()" /></td>
+                            <td data-label="Attempts">@n.Attempts</td>
+                            <td data-label="Error" class="tiny muted" style="max-width:220px">@n.LastError</td>
+                            <td data-label="">
+                                @if (n.Status is NotificationStatus.Abandoned or NotificationStatus.Failed)
+                                {
+                                    <form method="post" asp-action="RetryNotification" asp-route-id="@n.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-ghost btn-sm">Retry</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = "Access denied"; }
+<section class="section">
+    <div class="wrap wrap-narrow text-center">
+        <i class="bi bi-shield-lock" style="font-size:2.6rem;color:var(--danger)" aria-hidden="true"></i>
+        <h1 style="font-size:1.9rem;margin-top:16px">You don't have access to that</h1>
+        <p class="lede" style="margin:0 auto 24px">
+            Your account doesn't hold the role required for this page. If you think that's wrong,
+            ask an administrator to review your permissions.
+        </p>
+        <div class="row-flex" style="justify-content:center">
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to home</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-outline" asp-controller="Dashboard" asp-action="Index">Go to console</a>
+            }
+        </div>
+    </div>
+</section>

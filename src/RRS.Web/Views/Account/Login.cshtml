@@ -1,0 +1,72 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_Layout";
+}
+
+<div class="auth-shell">
+    <aside class="auth-aside">
+        <div>
+            <div class="brand" style="color:#fff">
+                <span class="brand-mark" style="background:var(--accent);color:#241c00" aria-hidden="true">HH</span>
+                <span>@ViewData["HotelName"]</span>
+            </div>
+        </div>
+        <div>
+            <h2>Welcome back.</h2>
+            <p>Sign in to view your reservations, change dates, download receipts or settle a balance.</p>
+        </div>
+        <p class="tiny" style="color:rgba(255,255,255,.45)">12 Harbour Esplanade · Sydney NSW 2000</p>
+    </aside>
+
+    <div class="auth-main">
+        <div class="auth-card">
+            <h1 style="font-size:1.7rem">Sign in</h1>
+            <p class="muted small">Guests and staff use the same form.</p>
+
+            @if (Model.TimedOut)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    <div>You were signed out after a period of inactivity. Please sign in again.</div>
+                </div>
+            }
+
+            <form method="post" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" data-once>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div class="field">
+                    <label asp-for="UserName">Email or username</label>
+                    <input asp-for="UserName" autocomplete="username" autofocus required />
+                    <span asp-validation-for="UserName" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <div class="spread" style="margin-bottom:6px">
+                        <label asp-for="Password" style="margin:0">Password</label>
+                        <a asp-controller="Account" asp-action="ForgotPassword" class="tiny">Forgot password?</a>
+                    </div>
+                    <input asp-for="Password" type="password" autocomplete="current-password" required />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+
+                <label class="check" style="margin-bottom:20px">
+                    <input asp-for="RememberMe" />
+                    <span>Keep me signed in on this device</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Sign in</button>
+            </form>
+
+            <p class="small muted text-center" style="margin-top:22px">
+                New here? <a asp-controller="Account" asp-action="Register">Create an account</a>
+            </p>
+            <p class="tiny muted text-center" style="margin-top:8px">
+                <a asp-controller="MyReservations" asp-action="Lookup">Find a booking without signing in</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

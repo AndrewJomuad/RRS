@@ -1,0 +1,155 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Your profile";
+    var u = Model.User;
+    var g = Model.Guest;
+}
+
+<section class="section-sm">
+    <div class="wrap">
+        <div class="spread" style="margin-bottom:24px">
+            <div>
+                <span class="eyebrow">Account</span>
+                <h1 style="font-size:1.9rem;margin-bottom:.1em">Your profile</h1>
+                <p class="muted" style="margin:0">@u.Email · @CurrentUser.PrimaryRole</p>
+            </div>
+            <a class="btn btn-outline" asp-controller="MyReservations" asp-action="Index">My reservations</a>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:start" class="profile-grid">
+            <div>
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-head"><h3 style="font-size:1.05rem">Personal details</h3></div>
+                    <div class="card-body">
+                        <form method="post" asp-controller="Profile" asp-action="Index" data-once>
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                                <div class="field">
+                                    <label for="fn">First name</label>
+                                    <input id="fn" name="FirstName" value="@(g?.FirstName ?? u.FirstName)" required />
+                                </div>
+                                <div class="field">
+                                    <label for="ln">Last name</label>
+                                    <input id="ln" name="LastName" value="@(g?.LastName ?? u.LastName)" required />
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="ph">Phone</label>
+                                <input id="ph" name="Phone" type="tel" value="@(g?.Phone ?? u.PhoneNumber)" required />
+                            </div>
+                            <div class="field">
+                                <label for="co">Country</label>
+                                <input id="co" name="Country" value="@g?.Country" autocomplete="country-name" />
+                            </div>
+                            <div class="field">
+                                <label for="ad">Address</label>
+                                <input id="ad" name="Address" value="@g?.Address" autocomplete="street-address" />
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                                <div class="field">
+                                    <label for="ci">City</label>
+                                    <input id="ci" name="City" value="@g?.City" autocomplete="address-level2" />
+                                </div>
+                                <div class="field">
+                                    <label for="pc">Postal code</label>
+                                    <input id="pc" name="PostalCode" value="@g?.PostalCode" autocomplete="postal-code" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3 style="font-size:1.05rem">Password</h3></div>
+                    <div class="card-body">
+                        <form method="post" asp-controller="Profile" asp-action="ChangePassword" data-once>
+                            @Html.AntiForgeryToken()
+                            <div class="field">
+                                <label for="cp">Current password</label>
+                                <input id="cp" name="CurrentPassword" type="password" autocomplete="current-password" required />
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                                <div class="field">
+                                    <label for="np">New password</label>
+                                    <input id="np" name="NewPassword" type="password" autocomplete="new-password" minlength="8" required />
+                                </div>
+                                <div class="field">
+                                    <label for="cp2">Confirm new password</label>
+                                    <input id="cp2" name="ConfirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-outline">Change password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <aside>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-body text-center">
+                        <div class="avatar" style="width:64px;height:64px;font-size:1.3rem;margin:0 auto 12px">@CurrentUser.Initials</div>
+                        <h4 style="margin-bottom:2px">@u.FullName</h4>
+                        <p class="small muted" style="margin:0">@u.Email</p>
+                        <div class="row-flex" style="justify-content:center;margin-top:12px;gap:6px">
+                            <span class="badge badge-neutral">@CurrentUser.PrimaryRole</span>
+                            @if (u.EmailConfirmed)
+                            {
+                                <span class="badge badge-ok">Email verified</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (u.IsStaff)
+                {
+                    <div class="card" style="margin-bottom:16px">
+                        <div class="card-body">
+                            <h4 style="font-size:.95rem">Two-factor authentication</h4>
+                            <p class="small muted">
+                                @(u.TwoFactorEnabled
+                                    ? "Enabled. You'll be asked for a code at each sign-in."
+                                    : "Not enabled. Staff accounts should use a second factor.")
+                            </p>
+                            <form method="post" asp-controller="Profile" asp-action="ToggleMfa">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="enable" value="@(u.TwoFactorEnabled ? "false" : "true")" />
+                                <button type="submit" class="btn @(u.TwoFactorEnabled ? "btn-outline" : "btn-primary") btn-sm btn-block">
+                                    @(u.TwoFactorEnabled ? "Disable 2FA" : "Enable 2FA")
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-head"><h4 style="font-size:.95rem">Recent stays</h4></div>
+                    <div class="card-body">
+                        @if (!Model.RecentReservations.Any())
+                        {
+                            <p class="small muted" style="margin:0">No reservations yet.</p>
+                        }
+                        else
+                        {
+                            <ul class="timeline">
+                                @foreach (var r in Model.RecentReservations)
+                                {
+                                    <li>
+                                        <div class="t-time">@r.CheckInDate.ToString("d MMM yyyy")</div>
+                                        <div class="t-text">
+                                            <a asp-controller="MyReservations" asp-action="Details" asp-route-id="@r.Id">@r.RoomType?.Name</a>
+                                            <partial name="_StatusBadge" model="@r.Status.ToString()" />
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<style>@@media (max-width: 900px) { .profile-grid { grid-template-columns: 1fr !important; } }</style>

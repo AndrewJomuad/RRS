@@ -1,0 +1,172 @@
+@model FrontDeskViewModel
+@{
+    ViewData["Title"] = "Front desk";
+    Layout = "_StaffLayout";
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<div class="spread" style="margin-bottom:20px">
+    <div>
+        <h1 style="font-size:1.5rem;margin-bottom:.1em">Today at the desk</h1>
+        <p class="muted small" style="margin:0">@Model.Today.ToString("dddd d MMMM yyyy")</p>
+    </div>
+    <div class="row-flex" style="gap:8px">
+        <a class="btn btn-outline btn-sm" asp-action="Board">Room board</a>
+        <a class="btn btn-primary btn-sm" asp-action="WalkIn"><i class="bi bi-plus-lg" aria-hidden="true"></i> Walk-in</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat stat-ok">
+        <div class="stat-label">Arrivals</div>
+        <div class="stat-value">@Model.Arrivals.Count</div>
+        <div class="stat-sub">expected today</div>
+    </div>
+    <div class="stat stat-warn">
+        <div class="stat-label">Departures</div>
+        <div class="stat-value">@Model.Departures.Count</div>
+        <div class="stat-sub">checking out</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">In house</div>
+        <div class="stat-value">@Model.InHouse.Count</div>
+        <div class="stat-sub">@Model.OccupiedCount rooms occupied</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Rooms ready</div>
+        <div class="stat-value">@Model.AvailableCount</div>
+        <div class="stat-sub">@Model.DirtyCount dirty · @Model.OutOfServiceCount out of service</div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:20px">
+    <div class="card-head">
+        <h3 style="font-size:1rem">Arrivals — @Model.Arrivals.Count</h3>
+        <span class="tiny muted">Check-in from 14:00</span>
+    </div>
+    @if (!Model.Arrivals.Any())
+    {
+        <div class="empty" style="padding:40px 20px">
+            <i class="bi bi-sun" aria-hidden="true"></i>
+            <p class="small" style="margin:0">No arrivals scheduled for today.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead>
+                    <tr><th>Guest</th><th>Confirmation</th><th>Room type</th><th>Nights</th><th class="num">Balance</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Arrivals)
+                    {
+                        <tr>
+                            <td data-label="Guest">
+                                <strong>@r.GuestFirstName @r.GuestLastName</strong>
+                                <div class="tiny muted">@r.GuestPhone</div>
+                            </td>
+                            <td data-label="Confirmation" class="mono small">@r.ConfirmationNumber</td>
+                            <td data-label="Room type" class="small">@r.RoomType?.Name</td>
+                            <td data-label="Nights">@r.Nights</td>
+                            <td data-label="Balance" class="num">
+                                @if (r.OutstandingBalance > 0)
+                                {
+                                    <span style="color:var(--warn);font-weight:600">@sym@r.OutstandingBalance.ToString("N2")</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">Settled</span>
+                                }
+                            </td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="@r.Status.ToString()" /></td>
+                            <td data-label="">
+                                <a class="btn btn-primary btn-sm" asp-action="CheckIn" asp-route-id="@r.Id">Check in</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card" style="margin-bottom:20px">
+    <div class="card-head">
+        <h3 style="font-size:1rem">Departures — @Model.Departures.Count</h3>
+        <span class="tiny muted">Check-out by 12:00</span>
+    </div>
+    @if (!Model.Departures.Any())
+    {
+        <div class="empty" style="padding:40px 20px">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            <p class="small" style="margin:0">No departures scheduled for today.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead>
+                    <tr><th>Guest</th><th>Room</th><th>Confirmation</th><th class="num">Balance</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Departures)
+                    {
+                        <tr>
+                            <td data-label="Guest"><strong>@r.GuestFirstName @r.GuestLastName</strong></td>
+                            <td data-label="Room" class="mono">@(r.AssignedRoom?.RoomNumber ?? "—")</td>
+                            <td data-label="Confirmation" class="mono small">@r.ConfirmationNumber</td>
+                            <td data-label="Balance" class="num">
+                                @if (r.OutstandingBalance > 0)
+                                {
+                                    <span style="color:var(--danger);font-weight:600">@sym@r.OutstandingBalance.ToString("N2")</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">Settled</span>
+                                }
+                            </td>
+                            <td data-label="">
+                                <a class="btn btn-outline btn-sm" asp-action="CheckOut" asp-route-id="@r.Id">Check out</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head"><h3 style="font-size:1rem">In house — @Model.InHouse.Count</h3></div>
+    @if (!Model.InHouse.Any())
+    {
+        <div class="empty" style="padding:40px 20px">
+            <i class="bi bi-house" aria-hidden="true"></i>
+            <p class="small" style="margin:0">No guests currently checked in.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data responsive">
+                <thead><tr><th>Guest</th><th>Room</th><th>Check-out</th><th class="num">Balance</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.InHouse)
+                    {
+                        <tr>
+                            <td data-label="Guest">@r.GuestFirstName @r.GuestLastName</td>
+                            <td data-label="Room" class="mono">@(r.AssignedRoom?.RoomNumber ?? "—")</td>
+                            <td data-label="Check-out" class="small">@r.CheckOutDate.ToString("d MMM yyyy")</td>
+                            <td data-label="Balance" class="num">@sym@r.OutstandingBalance.ToString("N2")</td>
+                            <td data-label="">
+                                <a class="btn btn-ghost btn-sm" asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id">View</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

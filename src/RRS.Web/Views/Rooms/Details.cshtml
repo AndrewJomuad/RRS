@@ -1,0 +1,165 @@
+@model RoomDetailsViewModel
+@{
+    ViewData["Title"] = Model.RoomType.Name;
+    var rt = Model.RoomType;
+    var sym = Model.Settings.CurrencySymbol;
+    var photos = rt.Photos.OrderByDescending(p => p.IsPrimary).ThenBy(p => p.SortOrder).Select(p => p.Url).ToList();
+    if (!photos.Any()) photos.Add("https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1600&q=80");
+    var f = Model.Form;
+}
+
+<section class="section-sm">
+    <div class="wrap">
+        <nav aria-label="Breadcrumb" class="small muted" style="margin-bottom:16px">
+            <a asp-controller="Home" asp-action="Index">Home</a> /
+            <a asp-controller="Rooms" asp-action="Search">Rooms</a> /
+            <span>@rt.Name</span>
+        </nav>
+
+        <div class="gallery" style="margin-bottom:32px">
+            <div class="gallery-main"><img src="@photos[0]" alt="@rt.Name — main view" /></div>
+            <div class="gallery-side">
+                <div><img src="@(photos.Count > 1 ? photos[1] : photos[0])" alt="@rt.Name — detail" loading="lazy" /></div>
+                <div><img src="@(photos.Count > 2 ? photos[2] : photos[0])" alt="@rt.Name — detail" loading="lazy" /></div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:44px;align-items:start" class="detail-grid">
+            <div>
+                <span class="eyebrow">@rt.BedConfiguration · @rt.SizeSqm m²</span>
+                <h1 style="font-size:2.2rem">@rt.Name</h1>
+                <p class="lede">@rt.Description</p>
+
+                <div class="chips" style="margin:22px 0 30px">
+                    <span class="chip"><i class="bi bi-people" aria-hidden="true"></i> Up to @rt.MaxAdults adults</span>
+                    @if (rt.MaxChildren > 0)
+                    {
+                        <span class="chip"><i class="bi bi-person-hearts" aria-hidden="true"></i> @rt.MaxChildren children</span>
+                    }
+                    <span class="chip"><i class="bi bi-bed" aria-hidden="true"></i> @rt.BedConfiguration</span>
+                    <span class="chip"><i class="bi bi-rulers" aria-hidden="true"></i> @rt.SizeSqm m²</span>
+                </div>
+
+                <h3 style="font-size:1.1rem">In the room</h3>
+                <div class="chips" style="margin-bottom:30px">
+                    @foreach (var a in rt.RoomTypeAmenities.Select(x => x.Amenity))
+                    {
+                        <span class="chip"><i class="bi @(string.IsNullOrWhiteSpace(a.Icon) ? "bi-check2" : a.Icon)" aria-hidden="true"></i> @a.Name</span>
+                    }
+                </div>
+
+                @if (Model.SeasonalRates.Any())
+                {
+                    <h3 style="font-size:1.1rem">Seasonal rates</h3>
+                    <div class="card" style="margin-bottom:30px">
+                        <div class="table-wrap">
+                            <table class="data">
+                                <thead>
+                                    <tr><th>Season</th><th>Dates</th><th class="num">Per night</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var r in Model.SeasonalRates)
+                                    {
+                                        <tr>
+                                            <td>@r.Name</td>
+                                            <td class="small">@r.StartDate.ToString("d MMM yyyy") – @r.EndDate.ToString("d MMM yyyy")</td>
+                                            <td class="num">@sym@r.NightlyRate.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <h3 style="font-size:1.1rem">Good to know</h3>
+                <ul class="small muted" style="padding-left:18px;line-height:1.9">
+                    <li>Check-in from 14:00, check-out by 12:00.</li>
+                    <li>Free cancellation up to @Model.Settings.CancellationCutoffHours hours before arrival.</li>
+                    <li>Rates exclude @Model.Settings.TaxRate.ToString("P0") tax and @Model.Settings.ServiceChargeRate.ToString("P0") service charge, shown at checkout.</li>
+                    <li>Maximum stay @Model.Settings.MaxStayNights nights; bookings open @Model.Settings.MaxAdvanceDays days ahead.</li>
+                </ul>
+            </div>
+
+            <aside class="summary-panel">
+                <div class="spread" style="margin-bottom:14px">
+                    <div>
+                        <div class="price">@sym@(Model.Quote?.AverageNightlyRate.ToString("N0") ?? rt.BaseRate.ToString("N0"))</div>
+                        <small class="muted">per night average</small>
+                    </div>
+                    @if (Model.Remaining > 0 && Model.Remaining <= 5)
+                    {
+                        <span class="badge badge-warn">@Model.Remaining left</span>
+                    }
+                </div>
+
+                <form method="get" asp-controller="Rooms" asp-action="Details" asp-route-slug="@rt.Slug" data-date-pair>
+                    <div class="field">
+                        <label for="dIn">Check in</label>
+                        <input type="date" id="dIn" name="checkIn" data-checkin value="@f.CheckIn.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="field">
+                        <label for="dOut">Check out</label>
+                        <input type="date" id="dOut" name="checkOut" data-checkout value="@f.CheckOut.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <div class="field">
+                            <label for="dAd">Adults</label>
+                            <select id="dAd" name="adults">
+                                @for (var i = 1; i <= rt.MaxAdults; i++) { <option value="@i" selected="@(f.Adults == i)">@i</option> }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="dCh">Children</label>
+                            <select id="dCh" name="children">
+                                @for (var i = 0; i <= rt.MaxChildren; i++) { <option value="@i" selected="@(f.Children == i)">@i</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline btn-block btn-sm">Update price</button>
+                </form>
+
+                @if (Model.Quote != null)
+                {
+                    <hr class="divider" />
+                    <div class="summary-row"><span class="lbl">@Model.Quote.NightCount night@(Model.Quote.NightCount == 1 ? "" : "s")</span><span>@sym@Model.Quote.RoomSubtotal.ToString("N2")</span></div>
+                    <div class="summary-row"><span class="lbl">Tax (@Model.Settings.TaxRate.ToString("P0"))</span><span>@sym@Model.Quote.TaxAmount.ToString("N2")</span></div>
+                    <div class="summary-row"><span class="lbl">Service charge</span><span>@sym@Model.Quote.ServiceChargeAmount.ToString("N2")</span></div>
+                    <div class="summary-row total"><span>Total</span><span>@sym@Model.Quote.Total.ToString("N2")</span></div>
+
+                    @if (Model.Remaining > 0)
+                    {
+                        <a class="btn btn-primary btn-block" style="margin-top:16px"
+                           asp-controller="Booking" asp-action="Start"
+                           asp-route-roomTypeId="@rt.Id"
+                           asp-route-checkIn="@f.CheckIn.ToString("yyyy-MM-dd")"
+                           asp-route-checkOut="@f.CheckOut.ToString("yyyy-MM-dd")"
+                           asp-route-adults="@f.Adults"
+                           asp-route-children="@f.Children">
+                            Reserve this room
+                        </a>
+                        <p class="tiny muted text-center" style="margin:10px 0 0">Room held for @Model.Settings.HoldMinutes minutes while you check out.</p>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning" style="margin-top:16px;margin-bottom:0">
+                            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                            <div>No rooms of this type are free for those dates.</div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-warning" style="margin-top:16px;margin-bottom:0">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        <div>@(Model.Remaining == 0 ? "Sold out for these dates." : "Choose dates to see the price.")</div>
+                    </div>
+                }
+            </aside>
+        </div>
+    </div>
+</section>
+
+<style>
+    @@media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr !important; gap: 28px !important; } }
+</style>

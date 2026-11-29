@@ -1,0 +1,86 @@
+@model MyReservationsViewModel
+@{
+    ViewData["Title"] = "My reservations";
+    var sym = Model.Settings.CurrencySymbol;
+}
+
+<section class="section-sm">
+    <div class="wrap">
+        <div class="spread" style="margin-bottom:24px">
+            <div>
+                <span class="eyebrow">Your account</span>
+                <h1 style="font-size:1.9rem;margin-bottom:.1em">My reservations</h1>
+                <p class="muted" style="margin:0">@Model.Reservations.Count booking@(Model.Reservations.Count == 1 ? "" : "s") on record</p>
+            </div>
+            <a class="btn btn-primary" asp-controller="Rooms" asp-action="Search">Book another stay</a>
+        </div>
+
+        <div class="pill-tabs" style="margin-bottom:22px">
+            <a asp-action="Index" class="@(string.IsNullOrEmpty(Model.Status) ? "active" : "")">All</a>
+            <a asp-action="Index" asp-route-status="Confirmed" class="@(Model.Status == "Confirmed" ? "active" : "")">Upcoming</a>
+            <a asp-action="Index" asp-route-status="CheckedIn" class="@(Model.Status == "CheckedIn" ? "active" : "")">In house</a>
+            <a asp-action="Index" asp-route-status="CheckedOut" class="@(Model.Status == "CheckedOut" ? "active" : "")">Past</a>
+            <a asp-action="Index" asp-route-status="Cancelled" class="@(Model.Status == "Cancelled" ? "active" : "")">Cancelled</a>
+        </div>
+
+        @if (!Model.Reservations.Any())
+        {
+            <div class="card empty">
+                <i class="bi bi-calendar2" aria-hidden="true"></i>
+                <h4>No reservations yet</h4>
+                <p>When you book a room it will appear here, with options to change dates or cancel.</p>
+                <a class="btn btn-primary" asp-controller="Rooms" asp-action="Search">Find a room</a>
+            </div>
+        }
+        else
+        {
+            <div class="stack">
+                @foreach (var r in Model.Reservations)
+                {
+                    <article class="card">
+                        <div class="card-body">
+                            <div class="spread" style="align-items:flex-start">
+                                <div style="flex:1;min-width:240px">
+                                    <div class="row-flex" style="gap:10px;margin-bottom:6px">
+                                        <span class="mono small" style="font-weight:600">@r.ConfirmationNumber</span>
+                                        <partial name="_StatusBadge" model="@r.Status.ToString()" />
+                                        <partial name="_StatusBadge" model="@r.PaymentStatus.ToString()" />
+                                    </div>
+                                    <h3 style="font-size:1.15rem;margin-bottom:.2em">@r.RoomType?.Name</h3>
+                                    <p class="small muted" style="margin:0">
+                                        @r.CheckInDate.ToString("ddd d MMM yyyy") → @r.CheckOutDate.ToString("ddd d MMM yyyy")
+                                        · @r.Nights night@(r.Nights == 1 ? "" : "s")
+                                        · @r.Adults adult@(r.Adults == 1 ? "" : "s")
+                                    </p>
+                                </div>
+                                <div class="text-right" style="min-width:130px">
+                                    <div class="price" style="font-size:1.25rem">@sym@r.TotalAmount.ToString("N2")</div>
+                                    @if (r.OutstandingBalance > 0)
+                                    {
+                                        <div class="tiny" style="color:var(--warn)">@sym@r.OutstandingBalance.ToString("N2") due</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="tiny" style="color:var(--ok)">Paid in full</div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="row-flex" style="margin-top:16px;gap:8px">
+                                <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@r.Id">View details</a>
+                                @if (r.Status is ReservationStatus.Confirmed or ReservationStatus.PendingPayment)
+                                {
+                                    <a class="btn btn-ghost btn-sm" asp-action="Modify" asp-route-id="@r.Id">Change dates</a>
+                                    <a class="btn btn-ghost btn-sm" asp-action="Cancel" asp-route-id="@r.Id" style="color:var(--danger)">Cancel</a>
+                                }
+                                <a class="btn btn-ghost btn-sm" asp-controller="Booking" asp-action="Receipt" asp-route-id="@r.Id">
+                                    <i class="bi bi-download" aria-hidden="true"></i> Receipt
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

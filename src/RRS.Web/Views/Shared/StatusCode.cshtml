@@ -1,0 +1,17 @@
+@{
+    var code = ViewBag.Code as int? ?? 500;
+    ViewData["Title"] = code == 404 ? "Page not found" : "Something went wrong";
+    var msg = (ViewBag.Message as string) ?? "An unexpected error occurred.";
+}
+<div class="container" style="max-width:640px;padding:80px 20px;text-align:center">
+    <div style="font-family:var(--font-display);font-size:4rem;line-height:1;color:var(--brand-3)">@code</div>
+    <h1 style="font-size:1.6rem;margin:12px 0 8px">@ViewData["Title"]</h1>
+    <p class="muted" style="margin-bottom:26px">@msg</p>
+    <div class="row-flex" style="justify-content:center;gap:10px">
+        <a class="btn btn-primary" href="/">Back to home</a>
+        @if (code == 401)
+        {
+            <a class="btn btn-outline" href="/Account/Login">Sign in</a>
+        }
+    </div>
+</div>

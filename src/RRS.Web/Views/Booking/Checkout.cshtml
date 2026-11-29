@@ -1,0 +1,271 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Guest details & payment";
+    var sym = Model.Settings.CurrencySymbol;
+    var q = Model.Quote;
+    var f = Model.Form;
+}
+
+<section class="section-sm">
+    <div class="wrap">
+        <div class="steps" aria-label="Booking progress">
+            <div class="step done"><span class="step-num"><i class="bi bi-check2" aria-hidden="true"></i></span> Choose room</div>
+            <div class="step active"><span class="step-num">2</span> Guest details</div>
+            <div class="step"><span class="step-num">3</span> Confirmation</div>
+        </div>
+
+        <div class="spread" style="margin-bottom:20px">
+            <h1 style="font-size:1.8rem;margin:0">Complete your booking</h1>
+            <div class="countdown" data-countdown="@Model.HoldExpiresUtc.ToString("o")" id="holdTimer">
+                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                Room held for <strong data-countdown-label>@Model.Settings.HoldMinutes:00</strong>
+            </div>
+        </div>
+
+        @if (Model.Error != null)
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>@Model.Error</div>
+            </div>
+        }
+
+        <form method="post" asp-controller="Booking" asp-action="Start" asp-route-slug="@Model.RoomType.Slug" data-once id="checkoutForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="HoldToken" value="@Model.HoldToken" />
+            <input type="hidden" name="RoomTypeId" value="@Model.RoomType.Id" />
+            <input type="hidden" name="CheckIn" value="@f.CheckIn.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="CheckOut" value="@f.CheckOut.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="Adults" value="@f.Adults" />
+            <input type="hidden" name="Children" value="@f.Children" />
+
+            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:36px;align-items:start" class="checkout-grid">
+                <div>
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-head"><h3 style="font-size:1.05rem">Who's staying?</h3></div>
+                        <div class="card-body">
+                            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                                <div class="field">
+                                    <label asp-for="Guest.FirstName">First name</label>
+                                    <input asp-for="Guest.FirstName" autocomplete="given-name" required />
+                                    <span asp-validation-for="Guest.FirstName" class="field-error"></span>
+                                </div>
+                                <div class="field">
+                                    <label asp-for="Guest.LastName">Last name</label>
+                                    <input asp-for="Guest.LastName" autocomplete="family-name" required />
+                                    <span asp-validation-for="Guest.LastName" class="field-error"></span>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label asp-for="Guest.Email">Email</label>
+                                <input asp-for="Guest.Email" type="email" autocomplete="email" required />
+                                <span class="tiny muted">Your confirmation and receipt go here.</span>
+                                <span asp-validation-for="Guest.Email" class="field-error"></span>
+                            </div>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                                <div class="field">
+                                    <label asp-for="Guest.Phone">Phone</label>
+                                    <input asp-for="Guest.Phone" type="tel" autocomplete="tel" required />
+                                    <span asp-validation-for="Guest.Phone" class="field-error"></span>
+                                </div>
+                                <div class="field">
+                                    <label asp-for="Guest.Country">Country</label>
+                                    <input asp-for="Guest.Country" autocomplete="country-name" />
+                                </div>
+                            </div>
+
+                            <div class="field" style="margin-bottom:0">
+                                <label asp-for="Guest.SpecialRequests">Special requests <span class="muted">(optional)</span></label>
+                                <textarea asp-for="Guest.SpecialRequests" rows="3" placeholder="High floor, late arrival, cot needed…"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-head"><h3 style="font-size:1.05rem">How would you like to pay?</h3></div>
+                        <div class="card-body">
+                            <div class="stack">
+                                <label class="check" style="padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer">
+                                    <input type="radio" name="PaymentKind" value="Full" checked="@(Model.PaymentKind == PaymentKind.Full)" />
+                                    <span>
+                                        <strong>Pay in full now</strong>
+                                        <span class="small muted" style="display:block">@sym@q.Total.ToString("N2") — settled before you arrive.</span>
+                                    </span>
+                                </label>
+                                <label class="check" style="padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer">
+                                    <input type="radio" name="PaymentKind" value="Deposit" checked="@(Model.PaymentKind == PaymentKind.Deposit)" />
+                                    <span>
+                                        <strong>Pay a @Model.Settings.DepositRate.ToString("P0") deposit</strong>
+                                        <span class="small muted" style="display:block">@sym@q.DepositAmount.ToString("N2") now, @sym@(q.Total - q.DepositAmount).ToString("N2") on arrival.</span>
+                                    </span>
+                                </label>
+                                <label class="check" style="padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer">
+                                    <input type="radio" name="PaymentKind" value="AtProperty" checked="@(Model.PaymentKind == PaymentKind.AtProperty)" />
+                                    <span>
+                                        <strong>Pay at the property</strong>
+                                        <span class="small muted" style="display:block">Nothing charged now. Settle by card or cash at the desk.</span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div id="methodBlock" style="margin-top:20px">
+                                <label class="form-label">Payment method</label>
+                                <div class="row-flex" style="gap:10px">
+                                    <label class="check" style="padding:10px 14px;border:1px solid var(--line);border-radius:999px">
+                                        <input type="radio" name="PaymentMethod" value="CreditCard" checked="@(Model.PaymentMethod == PaymentMethod.CreditCard)" />
+                                        <span><i class="bi bi-credit-card" aria-hidden="true"></i> Card</span>
+                                    </label>
+                                    <label class="check" style="padding:10px 14px;border:1px solid var(--line);border-radius:999px">
+                                        <input type="radio" name="PaymentMethod" value="EWallet" checked="@(Model.PaymentMethod == PaymentMethod.EWallet)" />
+                                        <span><i class="bi bi-wallet2" aria-hidden="true"></i> E-wallet</span>
+                                    </label>
+                                    <label class="check" style="padding:10px 14px;border:1px solid var(--line);border-radius:999px">
+                                        <input type="radio" name="PaymentMethod" value="CashAtProperty" checked="@(Model.PaymentMethod == PaymentMethod.CashAtProperty)" />
+                                        <span><i class="bi bi-cash" aria-hidden="true"></i> Cash at desk</span>
+                                    </label>
+                                </div>
+                                <p class="tiny muted" style="margin-top:10px">
+                                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                                    Card details are entered on the payment provider's page. We store only a token, the card brand and the last four digits.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <label class="check" style="margin-bottom:14px">
+                                <input asp-for="Guest.AcceptTerms" />
+                                <span>
+                                    I accept the <a href="#policy" data-bs-toggle="collapse">terms and cancellation policy</a>.
+                                    Free cancellation until @Model.Settings.CancellationCutoffHours hours before check-in;
+                                    after that the first night is charged. No-shows are charged the full stay.
+                                </span>
+                            </label>
+                            <span asp-validation-for="Guest.AcceptTerms" class="field-error"></span>
+
+                            @if (!Model.IsSignedIn)
+                            {
+                                <label class="check">
+                                    <input asp-for="Guest.CreateAccount" id="createAccount" />
+                                    <span>Create an account so I can manage this booking online</span>
+                                </label>
+                                <div id="passwordBlock" style="display:none;margin-top:12px">
+                                    <label asp-for="Guest.Password" class="form-label">Choose a password</label>
+                                    <input asp-for="Guest.Password" type="password" autocomplete="new-password" minlength="8" />
+                                    <span class="tiny muted">At least 8 characters, with upper case, lower case and a digit.</span>
+                                    <span asp-validation-for="Guest.Password" class="field-error"></span>
+                                </div>
+                            }
+
+                            <div class="collapse" id="policy" style="margin-top:16px">
+                                <div class="alert alert-info" style="margin:0">
+                                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                    <div class="small">
+                                        <strong>Cancellation policy.</strong> Cancel more than @Model.Settings.CancellationCutoffHours hours before
+                                        check-in for a full refund. Cancel later and the first night is retained. Failure to arrive
+                                        (no-show) is charged the full stay. Date changes are permitted up to
+                                        @Model.Settings.ModificationCutoffHours hours before arrival, subject to availability, and any
+                                        difference in rate is charged or refunded.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="summary-panel">
+                    <div style="display:flex;gap:14px;margin-bottom:16px">
+                        <div style="width:88px;height:88px;border-radius:10px;overflow:hidden;flex:0 0 auto;background:var(--sand-deep)">
+                            <img src="@(Model.RoomType.Photos.OrderByDescending(p => p.IsPrimary).FirstOrDefault()?.Url ?? "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=400&q=80")"
+                                 alt="" style="width:100%;height:100%;object-fit:cover" />
+                        </div>
+                        <div>
+                            <h4 style="margin:0 0 2px;font-size:1rem">@Model.RoomType.Name</h4>
+                            <div class="small muted">@Model.RoomType.BedConfiguration</div>
+                            <div class="small muted">@f.Adults adult@(f.Adults == 1 ? "" : "s")@(f.Children > 0 ? $", {f.Children} child" : "")</div>
+                        </div>
+                    </div>
+
+                    <div class="summary-row"><span class="lbl">Check in</span><span>@f.CheckIn.ToString("ddd d MMM yyyy")</span></div>
+                    <div class="summary-row"><span class="lbl">Check out</span><span>@f.CheckOut.ToString("ddd d MMM yyyy")</span></div>
+                    <div class="summary-row"><span class="lbl">Nights</span><span>@q.Nights</span></div>
+
+                    <hr class="divider" style="margin:14px 0" />
+
+                    <div class="summary-row"><span class="lbl">Room subtotal</span><span>@sym@q.RoomSubtotal.ToString("N2")</span></div>
+                    <div class="summary-row"><span class="lbl">Tax (@Model.Settings.TaxRate.ToString("P0"))</span><span>@sym@q.TaxAmount.ToString("N2")</span></div>
+                    <div class="summary-row"><span class="lbl">Service charge</span><span>@sym@q.ServiceChargeAmount.ToString("N2")</span></div>
+                    <div class="summary-row total"><span>Total</span><span>@sym@q.Total.ToString("N2")</span></div>
+
+                    <div class="summary-row" style="margin-top:8px">
+                        <span class="lbl">Due now</span>
+                        <span id="dueNow" style="font-weight:700">@sym@q.Total.ToString("N2")</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:18px" id="submitBtn">
+                        Confirm booking
+                    </button>
+                    <p class="tiny muted text-center" style="margin:10px 0 0">
+                        You'll receive a confirmation email and SMS with your booking reference.
+                    </p>
+                </aside>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var total = @q.Total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var deposit = @q.DepositAmount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var sym = '@sym';
+            var dueEl = document.getElementById('dueNow');
+            var methodBlock = document.getElementById('methodBlock');
+
+            function fmt(n) { return sym + n.toFixed(2); }
+
+            function sync() {
+                var kind = document.querySelector('input[name="PaymentKind"]:checked').value;
+                if (kind === 'Full') { dueEl.textContent = fmt(total); methodBlock.style.display = ''; }
+                else if (kind === 'Deposit') { dueEl.textContent = fmt(deposit); methodBlock.style.display = ''; }
+                else { dueEl.textContent = fmt(0); methodBlock.style.display = 'none'; }
+            }
+            document.querySelectorAll('input[name="PaymentKind"]').forEach(function (r) {
+                r.addEventListener('change', sync);
+            });
+            sync();
+
+            var ca = document.getElementById('createAccount');
+            var pb = document.getElementById('passwordBlock');
+            if (ca && pb) {
+                ca.addEventListener('change', function () { pb.style.display = ca.checked ? '' : 'none'; });
+            }
+
+            // When the hold expires, stop the user from submitting a stale booking.
+            var timer = document.getElementById('holdTimer');
+            if (timer) {
+                timer.addEventListener('countdown:expired', function () {
+                    var btn = document.getElementById('submitBtn');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Hold expired — please search again'; }
+                    var alertBox = document.createElement('div');
+                    alertBox.className = 'alert alert-warning';
+                    alertBox.setAttribute('role', 'alert');
+                    alertBox.innerHTML = '<i class="bi bi-hourglass-bottom"></i><div>Your 10-minute hold has expired. ' +
+                        'Please <a href="/Rooms">search again</a> to re-check availability.</div>';
+                    document.getElementById('checkoutForm').prepend(alertBox);
+                });
+            }
+        })();
+    </script>
+}
+
+<style>
+    @@media (max-width: 900px) { .checkout-grid { grid-template-columns: 1fr !important; gap: 24px !important; } }
+</style>
