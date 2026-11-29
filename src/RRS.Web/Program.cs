@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -19,20 +20,24 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
     .ReadFrom.Configuration(ctx.Configuration)
     .Enrich.FromLogContext()
     .WriteTo.Console()
-    .WriteTo.File("logs/rrs-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
+    .WriteTo.File("logs/rrs-.log",
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 14));
 
 // ---------- Services ----------
 builder.Services.AddRrsInfrastructure(builder.Configuration);
 
 builder.Services.AddControllersWithViews(options =>
 {
-    // Every state-changing POST must carry a valid antiforgery token.
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 })
-.AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase);
+.AddJsonOptions(o =>
+    o.JsonSerializerOptions.PropertyNamingPolicy =
+        System.Text.Json.JsonNamingPolicy.CamelCase);
 
 builder.Services.AddRazorPages();
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
@@ -41,28 +46,47 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1",
         Description = "REST API for the RRS guest website and back office."
     });
-    c.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-    {
-        Name = "X-Api-Key",
-        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
-        Description = "API key configured in appsettings (Api:Key)."
-    });
+
+    c.AddSecurityDefinition("ApiKey",
+        new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+        {
+            Name = "X-Api-Key",
+            In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+            Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+            Description = "API key configured in appsettings (Api:Key)."
+        });
 });
 
-// ---------- Authorization policies (enforced server-side) ----------
+// ---------- Authorization ----------
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy(Policies.StaffOnly, p => p.RequireRole(Roles.Staff));
-    options.AddPolicy(Policies.AgentOrAbove, p => p.RequireRole(Roles.ReservationAgent, Roles.FrontDesk, Roles.Manager, Roles.Administrator));
-    options.AddPolicy(Policies.FrontDeskOrAbove, p => p.RequireRole(Roles.FrontDesk, Roles.Manager, Roles.Administrator));
-    options.AddPolicy(Policies.ManagerOrAdmin, p => p.RequireRole(Roles.Manager, Roles.Administrator));
-    options.AddPolicy(Policies.AdminOnly, p => p.RequireRole(Roles.Administrator));
+    options.AddPolicy(Policies.StaffOnly,
+        p => p.RequireRole(Roles.Staff));
+
+    options.AddPolicy(Policies.AgentOrAbove,
+        p => p.RequireRole(
+            Roles.ReservationAgent,
+            Roles.FrontDesk,
+            Roles.Manager,
+            Roles.Administrator));
+
+    options.AddPolicy(Policies.FrontDeskOrAbove,
+        p => p.RequireRole(
+            Roles.FrontDesk,
+            Roles.Manager,
+            Roles.Administrator));
+
+    options.AddPolicy(Policies.ManagerOrAdmin,
+        p => p.RequireRole(Roles.Manager, Roles.Administrator));
+
+    options.AddPolicy(Policies.AdminOnly,
+        p => p.RequireRole(Roles.Administrator));
 });
 
 builder.Services.AddScoped<IClaimsTransformation, RoleClaimsTransformation>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddDistributedMemoryCache();
+
 builder.Services.AddSession(o =>
 {
     o.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -70,6 +94,7 @@ builder.Services.AddSession(o =>
     o.Cookie.IsEssential = true;
     o.Cookie.Name = "RRS.Session";
 });
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddAntiforgery(o =>
@@ -102,7 +127,8 @@ else
 
 app.UseSerilogRequestLogging();
 app.UseMiddleware<SecurityHeadersMiddleware>();
-app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+app.UseStatusCodePagesWithReExecute(
+    "/Home/StatusCode", "?code={0}");
 
 if (!app.Environment.IsDevelopment())
 {
@@ -117,69 +143,88 @@ app.UseAuthorization();
 app.UseMiddleware<SessionTimeoutMiddleware>();
 
 app.UseSwagger();
+
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "RRS API v1");
+    c.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "RRS API v1");
+
     c.RoutePrefix = "api/docs";
 });
 
-app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
 app.MapRazorPages();
 app.MapHealthChecks("/health");
 
-// ---------- Migrate + seed ----------
+// ---------- Database initialization ----------
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var log = services.GetRequiredService<ILogger<Program>>();
+
     try
     {
         var db = services.GetRequiredService<AppDbContext>();
 
-        if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
+        // Connect to the existing RRS database.
+        if (!await db.Database.CanConnectAsync())
+        {
+            throw new InvalidOperationException(
+                "Cannot connect to the existing RRS database. Check the connection string and database permissions.");
+        }
+
+        log.LogInformation(
+            "Connected to database {Database} on {Server}",
+            db.Database.GetDbConnection().Database,
+            db.Database.GetDbConnection().DataSource);
+
+        // Apply pending migrations only.
+        if (app.Configuration.GetValue<bool>(
+            "Database:MigrateOnStartup", true))
         {
             await db.Database.MigrateAsync();
         }
 
+        // Initialize roles and users.
         var users = services.GetRequiredService<UserManager<AppUser>>();
         var roles = services.GetRequiredService<RoleManager<AppRole>>();
-        await DbSeeder.SeedAsync(db, users, roles, log,
-            app.Configuration.GetValue("SeedDemoData", true));
-        log.LogInformation("Database ready: {Database} on {Server}",
-            db.Database.GetDbConnection().Database, db.Database.GetDbConnection().DataSource);
+
+        await DbSeeder.SeedAsync(
+            db,
+            users,
+            roles,
+            log,
+            app.Configuration.GetValue<bool>("SeedDemoData", false));
+
+        log.LogInformation(
+            "RRS database initialization completed successfully.");
     }
     catch (Exception ex)
     {
-        // RRS is SQL Server only. If the database cannot be reached we stop here with a
-        // clear message rather than starting a server that would answer every request with
-        // an error — and we never fall back to another database engine.
-        log.LogCritical(ex, "Database initialisation failed. RRS requires Microsoft SQL Server 2022.");
+        log.LogCritical(
+            ex,
+            "RRS database initialization failed.");
 
-        var cs = app.Configuration.GetConnectionString("DefaultConnection") ?? "(not configured)";
-        var server = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).DataSource;
+        Console.Error.WriteLine(
+            "RRS database initialization failed.");
 
-        Console.Error.WriteLine();
-        Console.Error.WriteLine("================================================================");
-        Console.Error.WriteLine(" RRS could not start: the SQL Server database is not reachable.");
-        Console.Error.WriteLine("================================================================");
-        Console.Error.WriteLine($" Server   : {server}");
-        Console.Error.WriteLine($" Error    : {ex.GetBaseException().Message}");
-        Console.Error.WriteLine();
-        Console.Error.WriteLine(" Check that:");
-        Console.Error.WriteLine("   1. SQL Server 2022 is running and TCP/IP is enabled.");
-        Console.Error.WriteLine("   2. ConnectionStrings:DefaultConnection in appsettings.json is correct.");
-        Console.Error.WriteLine("   3. The database exists (run database/01_create_database.sql) or the");
-        Console.Error.WriteLine("      login has permission to create it.");
-        Console.Error.WriteLine("   4. The login can authenticate (see database/01_create_database.sql).");
-        Console.Error.WriteLine("================================================================");
-        Console.Error.WriteLine();
+        Console.Error.WriteLine(
+            ex.GetBaseException().Message);
 
         return 1;
     }
 }
 
 app.Run();
+
 return 0;
 
 public partial class Program { }
