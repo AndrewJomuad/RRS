@@ -337,22 +337,32 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, string>
             e.HasIndex(x => x.ExpiresUtc);
         });
 
-        b.Entity<Refund>(e =>
-        {
-            e.Property(x => x.RefundReference).HasMaxLength(40).IsRequired();
-            e.HasIndex(x => x.RefundReference).IsUnique();
-            e.Property(x => x.Amount).HasPrecision(18, 2);
-            e.Property(x => x.FeeWithheld).HasPrecision(18, 2);
-            e.Property(x => x.Reason).HasMaxLength(500).IsRequired();
-            e.Property(x => x.GatewayReference).HasMaxLength(120);
-            e.Property(x => x.Notes).HasMaxLength(500);
-            e.HasOne(x => x.Reservation).WithMany(x => x.Refunds)
-                .HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Payment).WithMany(x => x.Refunds)
-                .HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.SetNull);
-            e.HasIndex(x => new { x.Status, x.CreatedUtc });
-            e.ToTable(t => t.HasCheckConstraint("CK_Refund_Amount", "[Amount] >= 0"));
-        });
+b.Entity<Refund>(e =>
+{
+    e.Property(x => x.RefundReference).HasMaxLength(40).IsRequired();
+    e.HasIndex(x => x.RefundReference).IsUnique();
+    e.Property(x => x.Amount).HasPrecision(18, 2);
+    e.Property(x => x.FeeWithheld).HasPrecision(18, 2);
+    e.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+    e.Property(x => x.GatewayReference).HasMaxLength(120);
+    e.Property(x => x.Notes).HasMaxLength(500);
+
+    // Prevent SQL Server's multiple-cascade-path error.
+    e.HasOne(x => x.Reservation)
+        .WithMany(x => x.Refunds)
+        .HasForeignKey(x => x.ReservationId)
+        .OnDelete(DeleteBehavior.NoAction);
+
+    e.HasOne(x => x.Payment)
+        .WithMany(x => x.Refunds)
+        .HasForeignKey(x => x.PaymentId)
+        .OnDelete(DeleteBehavior.SetNull);
+
+    e.HasIndex(x => new { x.Status, x.CreatedUtc });
+
+    e.ToTable(t =>
+        t.HasCheckConstraint("CK_Refund_Amount", "[Amount] >= 0"));
+});
 
         b.Entity<NotificationTemplate>(e =>
         {
